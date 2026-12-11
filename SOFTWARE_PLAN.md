@@ -184,5 +184,9 @@ Normal values are commonly used references (AAOS and AMA Guides; spine by dual i
 ## Decisions needed
 1. ~~Tests~~: **Decided:** all 10 (lunge, step-down, and balance added).
 2. ~~Device~~: **Decided:** iPad. The layout is designed for an iPad in landscape and portrait, with the rear camera, on a tripod at hip height, 2–3 m from the patient.
-3. **Patient copy:** image/PDF of the report (easy) or email (harder)?
-4. **ODI license:** check Mapi Research Trust terms; if it needs a license, enter the ODI total from paper or use the STarT Back tool.
+3. ~~Patient copy~~: **Decided:** PDF. The app builds the PDF on the iPad and saves it to Files; from there you AirDrop, text, or email it, or print it.
+4. **Questionnaire licenses (action item for you before launch):**
+   - **ODI:** Mapi Research Trust gives clinical users a no-charge license for ODI v2.1a. Request it through Mapi's ePROVIDE site. Fees may apply to healthcare organizations and IT products, so describe your use as individual clinical practice and confirm.
+   - **QuickDASH:** Owned by the Institute for Work & Health (with AAOS). Reported free for non-commercial use, and the wording can't be changed. Confirm on the IWH site.
+   - **NDI, LEFS:** No clear terms found online. Email the rights holders (NDI: Vernon & Mior; LEFS: Binkley et al.) or check with your master's program library.
+   - **Until confirmed:** the app enters each questionnaire's **total score** (patient fills in paper), so you're covered from day one. The tap-to-answer version switches on per questionnaire once its license is confirmed.
