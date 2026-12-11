@@ -11,7 +11,7 @@
 ## 1. Step zero: the non-compete (do this before anything else)
 
 **Your situation:** The clinic is at 7202 Curry Ford Rd, Orlando (Orange County), with a 10-mile radius. Brevard County starts roughly 25–30 miles east, so **all of Brevard is outside the radius**. Distance is not the problem. Two things still need confirming:
-- Is the 10 miles measured **only** from Curry Ford, or from **any** location the employer (or an affiliate) owns? If they have a Brevard office, that changes the map.
+- ✅ **Confirmed:** The 10 miles is measured only from the Curry Ford location.
 - Is there a **moonlighting / exclusivity** clause? It applies no matter the distance.
 
 **Recommended launch zone: Central Brevard** (Viera, Rockledge, Cocoa, Merritt Island, Cocoa Beach)
