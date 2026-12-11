@@ -15,12 +15,15 @@
 | Venue / organizer | Location | Sport | When | First step |
 |---|---|---|---|---|
 | **USSSA Space Coast Complex** (5800 Stadium Pkwy) | Viera | Youth baseball + fastpitch, 8U–18U, 15 turf fields | Most weekends, year-round; summer world series events draw 1,000+ players | Pull the calendars at usssa.com/spacecoast, flbaseball.usssa.com, and flfastpitch.usssa.com. Call the complex and ask who handles **vendor/sponsor** approval. |
+| **Viera Regional Park** (2300 Judge Fran Jamieson Way) | Viera | Turf soccer/multipurpose fields, lighted baseball + softball, youth lacrosse, tennis/pickleball at the community center | USSSA fastpitch overflow events (e.g., Space Coast Spring Games) plus soccer and lacrosse weekends | Call the park (321-433-4891). Ask about vendor rules and which leagues/organizers book tournaments there, then pitch those organizers. |
 | **Hurricane Classic** (FYSA-sanctioned soccer) | Merritt Island | Youth soccer, 100+ teams | Mid-August | Contact the organizers 3–4 months ahead. |
 | **Cape Coast Volleyball Club** (AAU) | Palm Bay | Youth volleyball, 10U–18U | Spring tournaments (March 2026 had 32 teams) | Email the club director; volleyball is indoors, with lots of shoulders, knees, and ankles. |
 | **Take AIM pickleball series** (Successful Tennis of Brevard) | Jimmy Moore Park, Melbourne | Adult pickleball | Planned monthly series | Contact through successfultennis.org. This is an adult crowd paying cash, the best fit for adjustments. |
 | **Local 5Ks / half marathons / triathlons** | County-wide | Running / tri | Fall–spring | Offer a finish-line recovery tent. |
 
-**Priority: USSSA Space Coast Complex.** It's in Central Brevard (your launch zone), hosts events almost every weekend, and has the largest crowds. A single vendor relationship there could fill your weekends.
+**Priority: Viera's two sports sites.** USSSA Space Coast Complex (Stadium Pkwy) and Viera Regional Park (Judge Fran Jamieson Way) are a few minutes apart, and some USSSA events use both. Together they cover baseball, softball, soccer, and lacrosse on most weekends. Lock in vendor relationships at both, and they can fill your weekends without other events.
+
+**Note:** Viera Regional Park is a Brevard County park, so vendor rules come from the County (Parks & Recreation), and may also need the event organizer's approval. Ask the park office whether you need a county vendor permit or only the organizer's OK.
 
 ---
 
@@ -146,6 +149,8 @@ Offer, in order of preference:
 - [USSSA Space Coast calendar](https://usssa.com/spacecoast)
 - [USSSA Space Coast Complex (Wikipedia)](https://wikipedia.com/wiki/Space_Coast_Stadium)
 - [2025 USSSA All American Games, Space Coast Daily](https://spacecoastdaily.com/?p=474694)
+- [Viera Regional Park (Visit Space Coast)](https://visitspacecoast.com/profile/city/sports-venue/sports-venue-viera-regional-park)
+- [USSSA Space Coast Spring Games: Viera Regional Park venue](https://flfastpitch.usssa.com/event/the-space-coast-spring-games-2)
 - [Hurricane Classic soccer tournament, Space Coast Daily](https://spacecoastdaily.com/2025/08/17th-annual-hurricane-classic-soccer-tourney-set-august-16-17-will-feature-over-100-teams-from-across-florida/)
 - [Cape Coast Volleyball Club tournament, Space Coast Daily](https://spacecoastdaily.com/2026/04/champions-in-action-velocity-321-dominates-cape-coast-volleyball-club-tournament/)
 - [Take AIM pickleball series, Z Radio](https://zradio.org/?p=131727)
