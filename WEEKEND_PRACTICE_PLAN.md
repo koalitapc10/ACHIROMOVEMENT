@@ -62,6 +62,30 @@ Put it in a one-page written agreement: dates/times, space, revenue terms, that 
 
 ---
 
+## 2b. How tent, gym, and house calls work together
+
+**Patient flow:** Tent (first contact, free screens + Normatec) → booked at the **gym** (standard price) or a **house call** (premium) → **membership** → **telehealth** check-ins on weeknights.
+
+**Monthly rotation (once established):**
+| Day | Morning | Afternoon |
+|---|---|---|
+| Saturday ×2 | **Tent** at a tournament (all day) | |
+| Saturday ×2 | **Gym** host site 7–11 | **House calls** 12–4 |
+| Sunday ×4 | **Gym** host site 7–11 | **House calls** 12–4 (or a second tent day for 2-day tournaments) |
+| Mon–Fri 7:30–8:30 PM | Telehealth, text tournament leads, confirm the weekend | |
+
+**Monthly estimate at months 4–6:**
+| Source | Math | Gross |
+|---|---|---|
+| Tent days | 2 × ~$1,325 | $2,650 |
+| Gym + house-call days | 6 × ~$875 (5 gym visits @ $85 + 3 house calls @ $150) | $5,250 |
+| Telehealth | 10 × $50 | $500 |
+| **Total gross** | | **~$8,400** |
+| Fixed + per-day costs (vendor fees, gas, supplies) | | –$1,000 |
+| **Net before tax** | | **~$7,400** |
+
+Months 1–2 will likely be $2,000–3,000 while you build the patient list.
+
 ## 3. Services & pricing (cash-based)
 
 | Service | Time | Price (estimate; verify locally) |
