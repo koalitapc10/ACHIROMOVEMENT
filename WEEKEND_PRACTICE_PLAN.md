@@ -2,7 +2,7 @@
 
 **Model:** No lease. Cash-based mobile and host-site practice. Weekends are the main clinic days, and the weekday evening hour runs remote rehab.
 **Hours:** Sat–Sun 7:00 AM–7:00 PM (in person) · Mon–Fri 7:30–8:30 PM (telehealth/admin)
-**Startup target:** about $3,000–5,500 total (table, Normatec, cups, Theragun already owned), about $450/month fixed
+**Startup target:** about $2,700–5,300 total (table, Normatec, cups, Theragun already owned), about $450/month fixed
 
 > Price ranges and costs below are planning estimates. Verify them locally before launch (see Section 9).
 
@@ -143,7 +143,7 @@ You already own a second revenue line that doesn't need your hands on the patien
 | Malpractice (part-time, annual; get quotes) | $1,000–2,000 |
 | General liability (annual) | $400–700 |
 | Logo, domain, business cards, flyers | $100–300 |
-| **Total** | **about $2,900–5,600** |
+| **Total** | **about $2,700–5,300** |
 
 **Monthly fixed**
 | Item | Est. /mo |
