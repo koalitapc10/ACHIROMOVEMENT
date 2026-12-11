@@ -1,0 +1,118 @@
+# Exam & Movement Screen Software: Plan
+
+**Goal:** Every patient sees their problem on day one and their progress at every re-test. That proof is the retention engine.
+**Cost:** $0. It runs in the browser on an iPad or phone. Video never leaves the device.
+**Status:** Plan only. The draft in `movement-screen/` will be rebuilt to match this plan once it's approved.
+
+---
+
+## Why on-device (not "upload videos to an AI")
+The idea base (the gym-trainer prompt) has Claude run Python on each uploaded video. For patients, that means sending identifiable video of a patient's body to an outside service. That's a HIPAA problem without a signed business associate agreement. Running the same tracking (MediaPipe) **inside the browser** gets the same analysis while the video stays on your iPad.
+
+---
+
+## Exam flow (what the app walks you through)
+
+| # | Step | Who | Ideas taken from the idea base |
+|---|---|---|---|
+| 1 | **Intake profile:** goal, sport/activity, training days per week, equipment at home/gym, injuries/pain history, height | Patient on the tablet | "Ask up to 6 questions, save as profile" |
+| 2 | Pain 0–10 + 3 PSFS goals | Patient | |
+| 3 | **Region questionnaire** (ODI / NDI / LEFS / QuickDASH; more than one allowed) → auto-score + severity band | Patient | |
+| 4 | **Movement screen on video** (below) | You | Most of the idea base |
+| 5 | Ortho/neuro + goniometer | You (documented in the chart) | |
+| 6 | Strength L/R (dynamometer) → asymmetry flag over 10% | You enter the numbers | |
+| 7 | **Report of findings** | You + patient | "2-page report per video" |
+
+---
+
+## Movement screen engine
+
+### Tracking
+- MediaPipe Pose Landmarker: 33 body points per frame, run on-device.
+- **Model:** "full" by default (good speed on iPad); "heavy" optional on a laptop for best accuracy.
+- **Tracking quality:** Report the % of frames where the body was found. **Under 95% → tell you how to film better** (step back, better light, whole body in frame, phone at hip height, plain background).
+- **Calibrate to cm** using the patient's height from intake, so it can report distances (e.g., knee moved 4 cm inward, weight shifted 3 cm left).
+
+### Per-rep analysis (new)
+The app detects each rep automatically and measures every rep, not just the deepest frame:
+- Joint angles at the key position of each rep
+- Range of motion per rep
+- **Tempo:** seconds down, pause, seconds up
+- **Left vs. right** wherever both sides are visible
+- **Fatigue/breakdown across the set:** does the knee cave more on rep 3 than rep 1? Does tempo slow?
+
+### Judging: four ratings per check (from the idea base)
+| Rating | Color | Meaning |
+|---|---|---|
+| On target | **Teal** | Within normal range |
+| Borderline | **Amber** | Close to the limit; watch it |
+| Error | **Magenta** | Outside the range: a finding |
+| Variant | Grey | **You** mark it as intended (e.g., wide-stance squat, prior surgery, hypermobile). Measured but never flagged as an error. |
+
+- **Rep score out of 100:** each check on target = full points, borderline = half, error = 0, averaged. Use it for patient motivation ("62 → 88"), not for documentation.
+- **Sanity check:** any extreme reading (e.g., 40° knee valgus) is re-checked against the neighbouring frames before it's reported. If it was a tracking glitch, the app says so and shows what it corrected.
+- **Cut-off body part:** estimated from the nearest points and marked "estimated."
+
+### Tests (front + side views)
+| Test | Checks |
+|---|---|
+| Standing posture, front | Head tilt, shoulder height, pelvis level |
+| Standing posture, side | Head position (forward head), trunk lean |
+| Double-leg squat, front | Knee track L/R (inward in cm and degrees), weight shift |
+| Double-leg squat, side | Depth, trunk vs. shin angle, tempo |
+| Single-leg squat L and R | Knee track, opposite hip drop, trunk lean, L vs. R comparison |
+| Overhead reach, side | Shoulder flexion, back arch / lean compensation |
+| *Option:* lunge, step-down, single-leg balance (sway) | Add if you want them |
+
+**Not measured:** the lumbar spine curve. MediaPipe gives hips and shoulders, not the spine, so a reliable low-back angle isn't possible from these points. Low back stays a hands-on exam finding.
+
+### Video overlay (from the idea base)
+- Plays the patient's video with skeleton lines in **teal / amber / magenta** per check
+- **White "ghost":** the ideal position drawn on the patient's own proportions (e.g., where the knee *should* track, over the second toe, or a level pelvis line). The patient sees the gap between their movement and the target.
+- Traced path of the knee or hip through the movement
+- **Timeline chart along the bottom with a stamp per rep** (score + color)
+- **Phase 2:** export the annotated video as a file the patient can keep (depends on the browser; test on your iPad)
+
+---
+
+## Report of findings (one per session)
+1. Header: patient, date, visit type
+2. **One-paragraph verdict in plain language:** "Your left knee caves in on single-leg squats and your hip drops. That's the pattern behind your knee pain. We'll fix it with…"
+3. Questionnaire score + severity, pain, PSFS
+4. Per test: key frame with overlay, rep scores, and a **table of every check rep by rep** (value, target, rating)
+5. "How it was measured" footnote (camera angle, tracking %, estimates)
+6. Strength asymmetry
+7. Saved/shared as an image or PDF for the patient
+
+## Progress (the retention piece)
+- Every session saved: questionnaire scores, pain, PSFS, strength, every check, rep scores
+- **Each new session is compared to the last session and to the best session**
+- Each measure is labelled **improving / stalled / getting worse**
+- **Meaningful change:** questionnaire improvements past the published threshold (ODI ~10, NDI ~5–7, LEFS 9, QuickDASH ~15, pain 2) are called out as "meaningful improvement"
+- **Personal-best flags** (e.g., "best single-leg squat score yet") keep patients engaged
+- Before/after side by side: images and overlay
+
+---
+
+## Not included (from the idea base) and why
+| Idea | Decision |
+|---|---|
+| Auto-identify any gym exercise | Not needed: you pick the test. This keeps it accurate and fast. |
+| Bar path / speed in m/s | For lifting performance, not a clinical screen. Could be added later for rehab-to-performance patients. |
+| Build training plans automatically | You prescribe. The app can attach your exercise list to the report later. |
+
+---
+
+## Build phases
+| Phase | What | Result |
+|---|---|---|
+| 1 | Intake + questionnaires + movement screen (key frame, 4-level ratings, colors, tracking %) + report | Usable for exams |
+| 2 | Per-rep detection, tempo, fatigue, rep scores, timeline stamps, ghost overlay on video | The "wow" visual |
+| 3 | Progress engine: last vs. best, improving/stalled/worse, meaningful-change flags, personal bests | Retention |
+| 4 | Export: patient copy (image/PDF), annotated video, backup | Take-home proof |
+
+## Decisions needed
+1. **Tests:** the 7 above, or add lunge / step-down / balance?
+2. **Device:** iPad recommended (patients fill in questionnaires on it).
+3. **Patient copy:** image/PDF of the report (easy) or email (harder)?
+4. **ODI license:** check Mapi Research Trust terms; if it needs a license, enter the ODI total from paper or use the STarT Back tool.
