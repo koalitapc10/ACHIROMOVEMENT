@@ -62,7 +62,12 @@ The app detects each rep automatically and measures every rep, not just the deep
 | Double-leg squat, side | Depth, trunk vs. shin angle, tempo |
 | Single-leg squat L and R | Knee track, opposite hip drop, trunk lean, L vs. R comparison |
 | Overhead reach, side | Shoulder flexion, back arch / lean compensation |
-| *Option:* lunge, step-down, single-leg balance (sway) | Add if you want them |
+| **Forward lunge L and R** (front view) | Front knee track, pelvis level, trunk lean, L vs. R |
+| **Lateral step-down L and R** (front view, 15–20 cm step) | Knee track vs. 2nd toe, pelvic drop, trunk lean, arm use, stability, giving a 0–6 quality score (Piva lateral step-down scoring) |
+| **Single-leg balance L and R** (front view, eyes open 30 s, then eyes closed) | Time until touchdown; sway of the hips and shoulders in cm; L vs. R; compare to age norms (verify the reference values) |
+
+**Full screen:** 10 tests (13 recordings with L/R), about 10–12 minutes.
+**Tent / quick version** (about 3 minutes): single-leg squat L/R + overhead reach + single-leg balance L/R.
 
 **Not measured:** the lumbar spine curve. MediaPipe gives hips and shoulders, not the spine, so a reliable low-back angle isn't possible from these points. Low back stays a hands-on exam finding.
 
@@ -144,7 +149,7 @@ Normal values are commonly used references (AAOS and AMA Guides; spine by dual i
 | 4 | Export: patient copy (image/PDF), annotated video, backup | Take-home proof |
 
 ## Decisions needed
-1. **Tests:** the 7 above, or add lunge / step-down / balance?
+1. ~~Tests~~: **Decided:** all 10 (lunge, step-down, and balance added).
 2. **Device:** iPad recommended (patients fill in questionnaires on it).
 3. **Patient copy:** image/PDF of the report (easy) or email (harder)?
 4. **ODI license:** check Mapi Research Trust terms; if it needs a license, enter the ODI total from paper or use the STarT Back tool.
