@@ -10,6 +10,16 @@
 
 ## 1. Step zero: the non-compete (do this before anything else)
 
+**Your situation:** The clinic is at 7202 Curry Ford Rd, Orlando (Orange County), with a 10-mile radius. Brevard County starts roughly 25–30 miles east, so **all of Brevard is outside the radius**. Distance is not the problem. Two things still need confirming:
+- Is the 10 miles measured **only** from Curry Ford, or from **any** location the employer (or an affiliate) owns? If they have a Brevard office, that changes the map.
+- Is there a **moonlighting / exclusivity** clause? It applies no matter the distance.
+
+**Recommended launch zone: Central Brevard** (Viera, Rockledge, Cocoa, Merritt Island, Cocoa Beach)
+- About 45–60 min from Orlando on SR-528. It's the shortest drive and central to the county, so north and south are both reachable later.
+- **Viera:** young families, a large youth sports tournament complex (verify the current venue and its weekend tournament calendar), and new gyms.
+- **Cocoa Beach / Merritt Island:** surfers, runners, Patrick SFB and KSC workers.
+- Expand south (Melbourne/Palm Bay) once the weekends are full.
+
 1. Pull your employment contract and highlight four things:
    - **Radius** (miles from which address: the clinic, or *any* clinic the employer owns?)
    - **Scope** ("practice chiropractic" vs. "PI/PIP services" vs. "any health care")
