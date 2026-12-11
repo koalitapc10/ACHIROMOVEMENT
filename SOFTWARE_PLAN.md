@@ -150,6 +150,6 @@ Normal values are commonly used references (AAOS and AMA Guides; spine by dual i
 
 ## Decisions needed
 1. ~~Tests~~: **Decided:** all 10 (lunge, step-down, and balance added).
-2. **Device:** iPad recommended (patients fill in questionnaires on it).
+2. ~~Device~~: **Decided:** iPad. The layout is designed for an iPad in landscape and portrait, with the rear camera, on a tripod at hip height, 2–3 m from the patient.
 3. **Patient copy:** image/PDF of the report (easy) or email (harder)?
 4. **ODI license:** check Mapi Research Trust terms; if it needs a license, enter the ODI total from paper or use the STarT Back tool.
