@@ -2,7 +2,7 @@
 
 **Model:** No lease. Cash-based mobile and host-site practice. Weekends are the main clinic days, and the weekday evening hour runs remote rehab.
 **Hours:** Sat–Sun 7:00 AM–7:00 PM (in person) · Mon–Fri 7:30–8:30 PM (telehealth/admin)
-**Startup target:** about $4,000–6,000 total, about $450/month fixed
+**Startup target:** about $3,000–5,500 total (table, Normatec, cups, Theragun already owned), about $450/month fixed
 
 > Price ranges and costs below are planning estimates. Verify them locally before launch (see Section 9).
 
@@ -63,6 +63,18 @@ Put it in a one-page written agreement: dates/times, space, revenue terms, that 
 | House call: follow-up | 45 min | $120–150 |
 | Telehealth rehab check-in | 15–20 min | $40–60 |
 | Event / team coverage | per hour | $100–150/hr flat to the organizer |
+| **Normatec recovery session** (boots or arms) | 30 min | $35–50 |
+| **Add-on:** Normatec after a treatment visit | 20–30 min | +$20–25 |
+| **Recovery pack:** 5 Normatec sessions | — | $150–200 |
+
+### Recovery line (Normatec, Theragun, cups)
+You already own a second revenue line that doesn't need your hands on the patient.
+- **Throughput:** While one patient is in the boots (20–30 min), you treat the next patient. That adds revenue to the same hour and doesn't cost you a table slot.
+- **Lead generation:** Recovery sessions are the easiest first purchase at gyms and events. The person in the boots is a captive audience for a 5-minute movement screen, and some of them book an exam.
+- **Events:** A row of boots at a finish line or tournament is a strong draw. Pitch it to race directors and pickleball tournaments as free or sponsored recovery, in exchange for a booth and their email list.
+- **Membership tier:** Add a "Recovery" membership of about $99–129/mo for 4 Normatec sessions plus 1 adjustment/soft-tissue visit.
+- **Clinical use:** Use cups and the Theragun as soft-tissue tools inside treatment visits, not as separate charges. Document them as part of the visit. Use the Normatec for recovery and swelling management; it is not a treatment for DVT, and screen for contraindications (suspected DVT, acute fracture, open wounds, uncontrolled CHF, active infection in the limb).
+- **Hygiene:** Wipe the sleeves between users, and use disposable liners or ask clients to wear leggings or long sleeves.
 
 **Packages** (prepaid, this is where cash flow comes from):
 - 6-visit rehab block: about 10% off
@@ -120,17 +132,18 @@ Put it in a one-page written agreement: dates/times, space, revenue terms, that 
 
 | Item | Est. cost |
 |---|---|
-| Portable chiropractic/treatment table (with carry case) | $700–1,500 |
+| Portable table, Normatec boots + arms, cups, Theragun | **Already owned: $0** |
 | Exam kit: reflex hammer, tuning fork, pinwheel, BP cuff, goniometer, inclinometer, tape measure, penlight | $150–250 |
 | Handheld dynamometer + grip dynamometer (objective strength testing) | $150–400 |
 | Rehab kit: loop + mini bands, 2–3 kettlebells, slider discs, balance pad, foam roller, ankle weights | $250–400 |
-| Soft tissue: IASTM tools, cupping set, percussion device, tape | $200–350 |
+| Soft tissue: IASTM tools, kinesiology tape | $80–150 |
+| Normatec support: extension power cord, portable power station for outdoor events, disposable sleeve liners, disinfectant wipes | $150–400 |
 | Rolling cart/duffels, hand sanitizer, table paper, linens, disinfectant | $150–250 |
 | PLLC + BTRs + misc filings | $250–400 |
 | Malpractice (part-time, annual; get quotes) | $1,000–2,000 |
 | General liability (annual) | $400–700 |
 | Logo, domain, business cards, flyers | $100–300 |
-| **Total** | **about $3,500–6,500** |
+| **Total** | **about $2,900–5,600** |
 
 **Monthly fixed**
 | Item | Est. /mo |
@@ -151,6 +164,7 @@ Put it in a one-page written agreement: dates/times, space, revenue terms, that 
 | 15 | ~$5,400 |
 | 22 | ~$7,900 |
 | + 15 memberships @ $200 | +$3,000 recurring |
+| + 10 Normatec sessions/weekend @ $40 | +$1,600 (runs alongside treatment visits) |
 
 ---
 
