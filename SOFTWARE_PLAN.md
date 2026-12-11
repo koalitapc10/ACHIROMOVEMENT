@@ -33,6 +33,39 @@ The idea base (the gym-trainer prompt) has Claude run Python on each uploaded vi
 - **Tracking quality:** Report the % of frames where the body was found. **Under 95% → tell you how to film better** (step back, better light, whole body in frame, phone at hip height, plain background).
 - **Calibrate to cm** using the patient's height from intake, so it can report distances (e.g., knee moved 4 cm inward, weight shifted 3 cm left).
 
+### Setup reminder + automatic setup check
+
+**1. Reminder: a checklist before the first recording of every session** (tap each to confirm):
+- [ ] iPad on the **tripod**, rear camera, not handheld
+- [ ] Camera at **hip height**, iPad level (use the tripod's bubble level)
+- [ ] Patient on the **tape mark**, camera 2–3 m away (same spot as last time)
+- [ ] **Step/box (15–20 cm)** ready for the step-down test
+- [ ] Good light from the front or side, no bright window behind the patient
+- [ ] Fitted clothing or shorts so the knees and hips are visible; shoes on or off, the same as last time
+
+On a re-exam, the checklist also shows **last visit's setup** ("last time: shoes off, patient filled 70% of the frame").
+
+**2. Automatic check: the app warns you when the setup is wrong, right after each recording:**
+
+| Problem | How the app detects it | Message |
+|---|---|---|
+| **Camera handheld / moving** | The background (outside the patient) shifts between frames | "Camera is moving. Put the iPad on the tripod and re-record." |
+| **Camera too high or low** | Hip position vs. the frame center, and head/foot proportions | "Camera looks too high. Lower it to hip height." |
+| **Too close / body cut off** | Head or feet missing, or the body fills more than 95% of the frame | "Feet are cut off. Step back or move the iPad back." |
+| **Too far** | The body fills less than 45% of the frame height | "Too far away. Move closer for accurate angles." |
+| **Distance changed from last visit** | Body size in the frame differs more than 10% from the last session for the same test | "Patient isn't on the same mark as last visit. Check the tape mark." |
+| **Wrong view** | A front test recorded from the side, or vice versa (shoulder/hip width) | "This test needs a front view. Turn the patient to face the camera." |
+| **Patient turned at an angle** | Left/right depth difference at the shoulders and hips | "Patient is rotated. Square them to the camera." |
+| **Step too low or high** | Step height estimated in cm (calibrated from the patient's height) | "Step looks about 10 cm. Use 15–20 cm." |
+| **Too dark / backlit** | Average brightness and contrast of the frame | "Too dark (or window behind the patient). Improve the lighting." |
+| **Tracking under 95%** | % of frames with the body found | "Body was tracked in 82% of frames: [specific fix]." |
+
+**Two levels:**
+- **Stop (red):** "Re-record". The result is not usable: camera moving, body cut off, wrong view, tracking under 80%.
+- **Warning (amber):** "Use with caution". You can keep it, and the warning prints in the report's "How it was measured" section (e.g., distance changed from last visit).
+
+The setup data from each session is saved so the next re-exam can match it.
+
 ### Per-rep analysis (new)
 The app detects each rep automatically and measures every rep, not just the deepest frame:
 - Joint angles at the key position of each rep
