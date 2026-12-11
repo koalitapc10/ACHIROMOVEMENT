@@ -75,6 +75,38 @@ The app detects each rep automatically and measures every rep, not just the deep
 
 ---
 
+## Basic range-of-motion screen (about 10 minutes)
+
+Normal values are commonly used references (AAOS and AMA Guides; spine by dual inclinometer). Verify them against the edition you document with. 📷 = the app can measure it from video (the motion happens in the camera's plane); 📏 = goniometer/inclinometer, entered by hand.
+
+| Region | Motion | Normal | How | Camera view |
+|---|---|---|---|---|
+| **Cervical** | Flexion / extension | 50° / 60° | 📷 estimate · 📏 inclinometer for the chart | Side |
+| | Lateral flexion L/R | 45° | 📷 · 📏 | Front |
+| | Rotation L/R | 80° | 📏 (motion is toward or away from the camera) | — |
+| **Thoracic** | Seated rotation L/R | ~30–45° | 📏 | — |
+| **Lumbar** | Flexion | 60° (inclinometer) | 📷 **fingertip-to-floor in cm** · 📏 | Side |
+| | Extension | 25° | 📷 estimate · 📏 | Side |
+| | Lateral flexion L/R | 25° | 📷 **fingertip slide down the leg, in cm, L vs. R** · 📏 | Front |
+| **Shoulder** | Flexion L/R | 180° | 📷 | Side |
+| | Abduction L/R | 180° | 📷 | Front |
+| | ER / IR at 90° abduction | 90° / 70° | 📏 | — |
+| | Back-scratch reach L/R | Gap in cm | 📷 | Back |
+| **Hip** | Flexion (supine, knee bent) | 120° | 📷 | Side |
+| | Straight-leg raise L/R | 70–90° | 📷 | Side |
+| | Extension (Thomas test) | Thigh flat on the table | 📷 thigh angle to the table | Side |
+| | IR / ER seated L/R | 45° / 45° | 📷 shin angle from vertical | Front |
+| **Knee** | Flexion / extension L/R | 135° / 0° | 📷 | Side |
+| **Ankle** | Dorsiflexion, knee-to-wall L/R | about 10 cm or more / shin angle about 35° or more | 📷 | Side |
+
+**For each motion, also record:** pain (none / end-range / through range), end feel, and **L vs. R difference** (flagged when over 10°, or 10% for the cm tests).
+
+**Ratings use the same scale as the movement screen:** on target (teal), borderline 75–90% of normal (amber), limited under 75% (magenta), variant (grey).
+
+**Documentation:** For PIP and impairment ratings, the chart uses the inclinometer/goniometer numbers (the AMA Guides call for dual inclinometry on the spine). The camera numbers are for patient visuals and tracking progress.
+
+**Add-on regions** (only when they're the complaint): elbow flexion/extension (150°/0°), wrist flexion/extension (80°/70°), ankle plantarflexion (50°), hip abduction/adduction (45°/30°).
+
 ## Report of findings (one per session)
 1. Header: patient, date, visit type
 2. **One-paragraph verdict in plain language:** "Your left knee caves in on single-leg squats and your hip drops. That's the pattern behind your knee pain. We'll fix it with…"
