@@ -1,298 +1,482 @@
 <title>Movement screen</title>
-<meta name="claude:search" content="A clinic movement-screen tool. Record a short phone video of a squat, single-leg squat, overhead reach or standing posture, and the page marks the joints, measures angles and flags what is out of range in red. Sessions save on the device and can be compared before and after, like a simple video-analysis or exam app.">
+<meta name="claude:search" content="A clinic exam tool for an iPad. Enter intake and questionnaire scores, record short videos of posture, squats, lunges, step-downs, overhead reach and single-leg balance, and the page marks the joints, measures angles, rates each check teal, amber or magenta, warns about camera setup problems, and builds a patient PDF report with before-and-after progress. Like a video-analysis exam app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a clinical tool used in front of a patient
-   IDEA a printed exam form crossed with a video-analysis screen
-   PICTURE the patient's own frame with the skeleton drawn on it, faults in red
-   COLOUR white ground, ink, slate working colour, red for faults, green for within range
+/* VOICE work: a clinical exam tool used on an iPad in front of the patient
+   IDEA a printed exam form crossed with a sports video-analysis screen
+   PICTURE the patient's own frame with the skeleton drawn on it: teal on target, amber borderline, magenta error
+   COLOUR white ground, ink, slate working colour; teal/amber/magenta reserved for ratings
    TYPE Source Serif 4 titles + Inter text
-   LAYOUT tabs on top; session form in a side column on a laptop, stacked on a phone; test cards in a grid */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef0);--mut:light-dark(#5b6670,#9aa7b0);--line:light-dark(#d9dee2,#2a3740);--panel:light-dark(#f2f5f7,#16232a);--acc:light-dark(#2e6f8e,#6fb3d2);--bad:light-dark(#c62828,#ff6b6b);--ok:light-dark(#1b7a46,#5fd08f)}
+   LAYOUT numbered step tabs on top; forms in panels; test cards in a two-column grid on iPad landscape, one column in portrait/phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef0);--mut:light-dark(#56616b,#9aa7b0);--line:light-dark(#d9dee2,#2a3740);--panel:light-dark(#f2f5f7,#16232a);--acc:light-dark(#2e6f8e,#6fb3d2);--on:light-dark(#0b8a7e,#3fd0c0);--bord:light-dark(#a86f00,#f0b429);--err:light-dark(#c2187a,#ff5fb8);--red:light-dark(#c62828,#ff6b6b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
-.band{padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+.band{padding-block:18px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
 h1{font:600 clamp(30px,4vw,42px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0}
-h2{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 8px}
+h2{font:600 22px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px}
 h3{font-size:17px;margin:0}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:12px}
-.sub{color:var(--mut);font-size:14px;margin:6px 0 0}
-#status{font-size:13px;color:var(--mut);white-space:nowrap}
-#status b{color:var(--ok)}
-nav{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 18px}
-nav button{border:1px solid var(--line);background:none;color:var(--ink);padding:9px 16px;border-radius:999px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:12px}
+.who{font-size:15px;color:var(--mut);margin:6px 0 0}.who b{color:var(--ink)}
+#status{font-size:13px;color:var(--mut);white-space:nowrap}#status b{color:var(--on)}
+nav{display:flex;gap:6px;overflow-x:auto;margin:14px 0 18px;padding-bottom:2px}
+nav button{flex:none;border:1px solid var(--line);background:none;color:var(--ink);padding:9px 15px;border-radius:999px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 4px}
-input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:6px;margin-bottom:6px}
-.row3{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;margin-bottom:6px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+label,.lab{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-height:42px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);font-weight:500;margin:8px 0}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.r3{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px;gap:6px;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .btn.ghost{background:none;color:var(--acc)}
 .btn.small{min-height:36px;padding:4px 12px;font-size:14px}
-.btn.danger{border-color:var(--bad);color:var(--bad);background:none}
+.btn.danger{border-color:var(--red);color:var(--red);background:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible,nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:4px 12px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.score{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-top:10px;font-size:15px}
+.score b{font-size:26px;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
 .card{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .view{font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tscore{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .how{font-size:14px;color:var(--mut);margin:0}
 canvas.fig{width:100%;height:auto;border-radius:6px;background:#222;touch-action:pan-y;display:block}
 canvas.fig.edit{touch-action:none;outline:3px solid var(--acc)}
 .mets{list-style:none;margin:0;padding:0;font-size:14px}
-.mets li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.mets .v{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mets .bad .v{color:var(--bad)}.mets .good .v{color:var(--ok)}
+.mets li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;border-top:1px solid var(--line);align-items:center}
 .mets small{display:block;color:var(--mut);font-size:13px}
-.tools{display:flex;flex-wrap:wrap;gap:6px}
-input[type=range]{padding:0;border:0;accent-color:var(--acc)}
+.chip{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:6px;border:2px solid currentColor}
+.on{color:var(--on)}.bord{color:var(--bord)}.err{color:var(--err)}.var{color:var(--mut)}.info{color:var(--ink);border-color:var(--line)}
+.vbtn{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--acc);font:500 13px Inter,sans-serif;padding:0;cursor:pointer;min-height:24px}
+.warn{border-left:4px solid var(--bord);background:var(--panel);padding:8px 12px;font-size:14px}
+.warn.red{border-color:var(--red)}
+.warn b{display:block}
 .note{font-size:14px;color:var(--mut)}
-.banner{border-left:4px solid var(--acc);background:var(--panel);padding:10px 14px;font-size:14px;margin-bottom:16px}
-.find{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.find li{border-left:4px solid var(--bad);padding:6px 12px;background:var(--panel)}
-.find li.okk{border-color:var(--ok)}
+.find{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.find li{border-left:4px solid var(--err);padding:6px 12px;background:var(--panel)}
+.find li.b{border-color:var(--bord)}
+.verdict{font-size:17px;line-height:1.6;max-width:70ch}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
-.up{color:var(--ok);font-weight:700}.dn{color:var(--bad);font-weight:700}
+.up{color:var(--on);font-weight:700}.dn{color:var(--err);font-weight:700}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pair p{margin:4px 0 0;font-size:13px;color:var(--mut)}
-.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:currentColor}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;z-index:5}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.r3{grid-template-columns:minmax(0,1fr) 58px 58px}}
 </style>
 
 <div class="band">
   <header class="top">
-    <div><h1>Movement screen</h1><p class="sub">Record the movement, see where it's off, re-test to show progress.</p></div>
+    <div><h1>Movement screen</h1><p class="who" id="who">New session</p></div>
     <div id="status">Loading auto-tracking…</div>
   </header>
-  <nav role="tablist">
-    <button role="tab" data-tab="screen" aria-selected="true">Screen</button>
-    <button role="tab" data-tab="report" aria-selected="false">Patient report</button>
-    <button role="tab" data-tab="compare" aria-selected="false">Before / after</button>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-tab="intake" aria-selected="true">1 · Intake</button>
+    <button role="tab" data-tab="quest" aria-selected="false">2 · Questionnaires</button>
+    <button role="tab" data-tab="screen" aria-selected="false">3 · Movement screen</button>
+    <button role="tab" data-tab="report" aria-selected="false">4 · Report</button>
+    <button role="tab" data-tab="progress" aria-selected="false">Progress</button>
     <button role="tab" data-tab="patients" aria-selected="false">Patients</button>
   </nav>
-  <main id="app"></main>
-  <p class="note" style="margin-top:28px">Video stays on this device: tracking runs in the browser and nothing is uploaded. Use initials or a chart number, not full names. Camera angles are screening estimates for showing patients and tracking change; record your official measurements with a goniometer.</p>
+  <main id="app"><p class="note">Loading…</p></main>
+  <p class="note" style="margin-top:28px">Made-up patients only until the practice opens. Video is analyzed in this browser and never uploaded; sessions stay on this iPad. Camera angles and cm values are screening estimates for showing patients and tracking change. Chart your goniometer and inclinometer measurements.</p>
 </div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const deg=r=>r*180/Math.PI;
+const deg=r=>r*180/Math.PI,r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function ang(a,b,c){const u=[a.x-b.x,a.y-b.y],v=[c.x-b.x,c.y-b.y];const d=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1);return deg(Math.acos(Math.max(-1,Math.min(1,d))))}
 const tilt=(a,b)=>deg(Math.atan2(Math.abs(a.y-b.y),Math.abs(a.x-b.x)||1e-6));
 const fromVert=(lo,up)=>deg(Math.atan2(Math.abs(up.x-lo.x),Math.abs(lo.y-up.y)||1e-6));
-function fppa(h,k,a,mx){const dev=180-ang(h,k,a);const t=(k.y-h.y)/((a.y-h.y)||1);const lx=h.x+(a.x-h.x)*t;return Math.abs(k.x-mx)<Math.abs(lx-mx)?dev:-dev}
-const r0=n=>Math.round(n);
+function lineX(h,k,a){const t=(k.y-h.y)/((a.y-h.y)||1);return h.x+(a.x-h.x)*t}
+function fppa(h,k,a,mx){const dev=180-ang(h,k,a);const lx=lineX(h,k,a);return Math.abs(k.x-mx)<Math.abs(lx-mx)?dev:-dev}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0};
 
-/* ---------- tests ---------- */
-const FR=['lEar','rEar','lSh','rSh','lHip','rHip','lKn','rKn','lAn','rAn'];
-const SD=['ear','sh','wr','hip','kn','an'];
-const FB=[['lEar','rEar'],['lSh','rSh'],['lHip','rHip'],['lSh','lHip'],['rSh','rHip'],['lHip','lKn'],['lKn','lAn'],['rHip','rKn'],['rKn','rAn']];
-const SB=[['ear','sh'],['sh','hip'],['hip','kn'],['kn','an'],['sh','wr']];
-const LM={L:{ear:7,sh:11,wr:15,hip:23,kn:25,an:27},R:{ear:8,sh:12,wr:16,hip:24,kn:26,an:28}};
-const TPL={front:{lEar:[.53,.11],rEar:[.47,.11],lSh:[.6,.24],rSh:[.4,.24],lHip:[.56,.52],rHip:[.44,.52],lKn:[.57,.72],rKn:[.43,.72],lAn:[.57,.92],rAn:[.43,.92]},side:{ear:[.5,.11],sh:[.5,.24],wr:[.5,.5],hip:[.5,.52],kn:[.52,.72],an:[.5,.92]}};
+/* ================= questionnaires (item scores only; wording stays on your paper form) ================= */
+const MCID={NDI:7.5,ODI:10,LEFS:9,QuickDASH:15,NPRS:2,PSFS:2};
+const QUEST={
+ NDI:{name:'Neck Disability Index',region:'Neck',items:['Pain intensity','Personal care','Lifting','Reading','Headaches','Concentration','Work','Driving','Sleeping','Recreation'],min:0,max:5,better:'low'},
+ ODI:{name:'Oswestry Disability Index',region:'Low back',items:['Pain intensity','Personal care','Lifting','Walking','Sitting','Standing','Sleeping','Sex life','Social life','Traveling'],min:0,max:5,better:'low'},
+ LEFS:{name:'Lower Extremity Functional Scale',region:'Lower extremity',items:Array.from({length:20},(_,i)=>'Item '+(i+1)),min:0,max:4,better:'high'},
+ QuickDASH:{name:'QuickDASH',region:'Upper extremity',items:Array.from({length:11},(_,i)=>'Item '+(i+1)),min:1,max:5,better:'low'}};
+function scoreQ(k,arr){const q=QUEST[k];const vals=(arr||[]).map(v=>v===''||v==null?null:+v);const ans=vals.filter(v=>v!==null);const n=q.items.length,miss=n-ans.length;const sum=ans.reduce((a,b)=>a+b,0);
+ if(!ans.length)return null;
+ if(k==='NDI'||k==='ODI'){if(ans.length<8)return{err:`${ans.length} of 10 answered; need at least 8`};const pct=sum/(5*ans.length)*100;let band;
+   if(k==='NDI'){const raw=pct/2;band=raw<5?'no disability':raw<15?'mild':raw<25?'moderate':raw<35?'severe':'complete'}else band=pct<=20?'minimal disability':pct<=40?'moderate disability':pct<=60?'severe disability':pct<=80?'crippling':'bed-bound or exaggerating';
+   return{score:r1(pct),txt:`${r0(pct)}%`,band,warn:miss>1?`${miss} sections unanswered`:miss?'1 section unanswered (left out of the score)':''}}
+ if(k==='LEFS'){if(ans.length<18)return{err:`${ans.length} of 20 answered; need at least 18`};const s=sum*20/ans.length;return{score:r1(s),txt:`${r0(s)}/80`,band:`${r0(s/80*100)}% of full function`,warn:miss?`${miss} unanswered (prorated)`:''}}
+ if(ans.length<10)return{err:`${ans.length} of 11 answered; need at least 10`};const s=(sum/ans.length-1)*25;return{score:r1(s),txt:`${r0(s)}/100`,band:'higher = more disability',warn:miss?'1 unanswered':''}}
+
+/* ================= movement tests ================= */
+const RF=['nose','lEar','rEar','lSh','rSh','lWr','rWr','lHip','rHip','lKn','rKn','lAn','rAn'];
+const RS=['nose','ear','sh','wr','hip','kn','an'];
+const IDX={nose:0,lEar:7,rEar:8,lSh:11,rSh:12,lWr:15,rWr:16,lHip:23,rHip:24,lKn:25,rKn:26,lAn:27,rAn:28};
+const SIDE={L:{nose:0,ear:7,sh:11,wr:15,hip:23,kn:25,an:27},R:{nose:0,ear:8,sh:12,wr:16,hip:24,kn:26,an:28}};
+const BF=[['lEar','rEar'],['lSh','rSh'],['lHip','rHip'],['lSh','lHip'],['rSh','rHip'],['lSh','lWr'],['rSh','rWr'],['lHip','lKn'],['lKn','lAn'],['rHip','rKn'],['rKn','rAn']];
+const BS=[['ear','sh'],['sh','hip'],['hip','kn'],['kn','an'],['sh','wr']];
+const TPL={front:{nose:[.5,.1],lEar:[.53,.11],rEar:[.47,.11],lSh:[.6,.24],rSh:[.4,.24],lWr:[.64,.5],rWr:[.36,.5],lHip:[.56,.52],rHip:[.44,.52],lKn:[.57,.72],rKn:[.43,.72],lAn:[.57,.92],rAn:[.43,.92]},side:{nose:[.46,.1],ear:[.5,.11],sh:[.5,.24],wr:[.5,.5],hip:[.5,.52],kn:[.52,.72],an:[.5,.92]}};
+const M=(id,label,val,txt,dir,ok,bad,why,bones=[],ref)=>({id,label,val,txt,dir,ok,bad,why,bones,ref:ref||(dir==='info'?'for reference':dir==='low'?`≤ ${ok}`:`≥ ${ok}`)});
 const lowSide=(l,r)=>l.y>r.y?'L low':'R low';
-function slsMets(p,st){const S=st==='L'?{h:p.lHip,k:p.lKn,a:p.lAn,o:p.rHip,kh:'lHip',kk:'lKn',ka:'lAn'}:{h:p.rHip,k:p.rKn,a:p.rAn,o:p.lHip,kh:'rHip',kk:'rKn',ka:'rAn'};
-  const mh=mid(p.lHip,p.rHip),ms=mid(p.lSh,p.rSh);const f=fppa(S.h,S.k,S.a,mh.x);
-  const drop=deg(Math.atan2(S.o.y-S.h.y,Math.abs(S.o.x-S.h.x)||1e-6));const tl=fromVert(mh,ms);
-  const toL=(ms.x-mh.x)*(p.lHip.x-p.rHip.x)>0;
-  return[{id:'fppa',label:`Knee position (${st} stance)`,val:f,txt:`${r0(Math.abs(f))}° ${f>=0?'in':'out'}`,ref:'within 10°',flag:f>10,better:'low',why:`${st==='L'?'Left':'Right'} knee drifts inward: hip and foot control (glute med, foot arch)`,bones:[[S.kh,S.kk],[S.kk,S.ka]]},
-   {id:'drop',label:'Opposite hip drop',val:drop,txt:`${r0(drop)}°`,ref:'under 5°',flag:drop>5,better:'low',why:`Opposite hip drops when standing on the ${st==='L'?'left':'right'}: ${st==='L'?'left':'right'} glute med weakness pattern`,bones:[['lHip','rHip']]},
-   {id:'trunk',label:'Trunk lean',val:tl,txt:`${r0(tl)}° to ${toL?'L':'R'}`,ref:'under 10°',flag:tl>10,better:'low',why:'Trunk leans sideways to make up for hip control',bones:[['lSh','lHip'],['rSh','rHip']]}]}
+const cm=(px,d)=>d.scale?` · ${r1(px*d.scale)} cm`:'';
+function kneeM(id,label,h,k,a,mx,d,bones,why){const f=fppa(h,k,a,mx);const off=Math.abs(k.x-lineX(h,k,a));return M(id,label,f,`${r0(Math.abs(f))}° ${f>=0?'in':'out'}${f>=0?cm(off,d):''}`,'low',10,15,why,bones,'≤ 10° inward')}
+const S=(st,p)=>st==='L'?{h:p.lHip,k:p.lKn,a:p.lAn,o:p.rHip,b:[['lHip','lKn'],['lKn','lAn']],w:p.lWr,nm:'left'}:{h:p.rHip,k:p.rKn,a:p.rAn,o:p.lHip,b:[['rHip','rKn'],['rKn','rAn']],w:p.rWr,nm:'right'};
+function pelvisDrop(st,p){const s=S(st,p);return deg(Math.atan2(s.o.y-s.h.y,Math.abs(s.o.x-s.h.x)||1e-6))}
+function trunkLat(p){const mh=mid(p.lHip,p.rHip),ms=mid(p.lSh,p.rSh);return{v:fromVert(mh,ms),toL:(ms.x-mh.x)*(p.lHip.x-p.rHip.x)>0}}
+function slsM(p,d,st,what){const s=S(st,p),mh=mid(p.lHip,p.rHip);const dr=pelvisDrop(st,p),t=trunkLat(p);return[
+ kneeM('fppa',`Knee track (${st} stance)`,s.h,s.k,s.a,mh.x,d,s.b,`${s.nm[0].toUpperCase()+s.nm.slice(1)} knee caves inward during the ${what}: hip and foot control (glute med, arch)`),
+ M('drop','Opposite hip drop',dr,`${r0(dr)}°`,'low',5,8,`Opposite hip drops when standing on the ${s.nm}: ${s.nm} glute med weakness pattern`,[['lHip','rHip']],'≤ 5°'),
+ M('trunk','Trunk lean',t.v,`${r0(t.v)}° to ${t.toL?'L':'R'}`,'low',10,15,`Trunk leans sideways during the ${what} to make up for hip control`,[['lSh','lHip'],['rSh','rHip']],'≤ 10°')]}
+function lungeM(p,d,st){const s=S(st,p),mh=mid(p.lHip,p.rHip);const pl=tilt(p.lHip,p.rHip),t=trunkLat(p);return[
+ kneeM('fppa',`Front knee track (${st})`,s.h,s.k,s.a,mh.x,d,s.b,`${s.nm[0].toUpperCase()+s.nm.slice(1)} front knee caves inward in the lunge`),
+ M('pel','Pelvis level',pl,`${r0(pl)}° ${lowSide(p.lHip,p.rHip)}`,'low',5,8,'Pelvis tilts during the lunge: hip stability',[['lHip','rHip']],'≤ 5°'),
+ M('trunk','Trunk lean',t.v,`${r0(t.v)}° to ${t.toL?'L':'R'}`,'low',10,15,'Trunk leans sideways in the lunge',[['lSh','lHip'],['rSh','rHip']],'≤ 10°')]}
+function sdM(p,d,st){const base=slsM(p,d,st,'step-down');const s=S(st,p);const e=d.extra||{};const f=base[0].val,dr=base[1].val,t=base[2].val;
+ const hw=Math.abs(p.lHip.x-p.rHip.x)||1;const arm=Math.abs(s.w.x-s.h.x)>hw*1.1?1:0;const kneePts=f>20?2:f>10?1:0;const piva=kneePts+(dr>5?1:0)+(t>10?1:0)+arm+(e.unsteady?1:0);
+ const out=[...base,M('piva','Step-down quality (Piva 0–6)',piva,`${piva} · ${piva<=1?'good':piva<=3?'moderate':'poor'}`,'low',1,3,`Step-down quality ${piva<=3?'moderate':'poor'} on the ${s.nm}: knee ${kneePts}, pelvis ${dr>5?1:0}, trunk ${t>10?1:0}, arms ${arm}, steadiness ${e.unsteady?1:0}`,[],'0–1 good')];
+ return out}
+function balM(p,d,st){const e=d.extra||{};const out=[];const nm=st==='L'?'left':'right';
+ if(e.hold!=null&&e.hold!==''){const h=+e.hold;out.push(e.eyes==='closed'?M('hold','Time on one leg, eyes closed',h,`${r1(h)} s`,'info',0,0,'',[],'compare L vs R and over time'):M('hold','Time on one leg, eyes open',h,`${r1(h)} s`,'high',30,20,`Can't hold single-leg balance on the ${nm} for 30 s`,[],'≥ 30 s'))}
+ if(e.sway!=null)out.push(M('sway','Hip sway side to side',e.sway,d.scale?`${r1(e.sway)} cm`:`${r1(e.sway)}% of height`,'info',0,0,'',[],'lower = steadier; compare L vs R'));
+ return out}
 const TESTS=[
- {k:'post_f',name:'Standing posture',view:'Front',fr:1,how:'Stand relaxed, feet hip-width, arms at sides. Camera at chest height, whole body in frame. Photo or 3-second video.',pick:'mid',
-  m:p=>{const h=tilt(p.lEar,p.rEar),s=tilt(p.lSh,p.rSh),pl=tilt(p.lHip,p.rHip);return[
-   {id:'head',label:'Head tilt',val:h,txt:`${r0(h)}° ${lowSide(p.lEar,p.rEar)}`,ref:'under 4°',flag:h>4,better:'low',why:'Head tilts to one side at rest',bones:[['lEar','rEar']]},
-   {id:'sh',label:'Shoulder height',val:s,txt:`${r0(s)}° ${lowSide(p.lSh,p.rSh)}`,ref:'under 3°',flag:s>3,better:'low',why:'One shoulder sits lower',bones:[['lSh','rSh']]},
-   {id:'pel',label:'Pelvis level',val:pl,txt:`${r0(pl)}° ${lowSide(p.lHip,p.rHip)}`,ref:'under 3°',flag:pl>3,better:'low',why:'Pelvis is not level',bones:[['lHip','rHip']]}]}},
- {k:'post_s',name:'Standing posture',view:'Side',how:'Stand relaxed, side-on to the camera. Ear, shoulder, hip and ankle visible. Photo or 3-second video.',pick:'mid',
-  m:p=>{const c=deg(Math.atan2(p.sh.y-p.ear.y,Math.abs(p.ear.x-p.sh.x)||1e-6)),t=fromVert(p.hip,p.sh);return[
-   {id:'cva',label:'Head position (CVA estimate)',val:c,txt:`${r0(c)}°`,ref:'50° or more',flag:c<50,better:'high',why:'Head sits forward of the shoulders',bones:[['ear','sh']]},
-   {id:'trunk',label:'Trunk off vertical',val:t,txt:`${r0(t)}°`,ref:'under 8°',flag:t>8,better:'low',why:'Upper body leans off the hips at rest',bones:[['sh','hip']]}]}},
- {k:'sq_f',name:'Double-leg squat',view:'Front',fr:1,how:'Facing the camera, arms forward, squat as deep as comfortable for 3 reps. The lowest point is found automatically.',pick:'low',
-  m:p=>{const mh=mid(p.lHip,p.rHip),ma=mid(p.lAn,p.rAn);const fl=fppa(p.lHip,p.lKn,p.lAn,mh.x),fr=fppa(p.rHip,p.rKn,p.rAn,mh.x);const hw=Math.abs(p.lHip.x-p.rHip.x)||1;const sh=Math.abs(mh.x-ma.x)/hw*100;const toL=(mh.x-ma.x)*(p.lAn.x-p.rAn.x)>0;return[
-   {id:'fl',label:'Left knee position',val:fl,txt:`${r0(Math.abs(fl))}° ${fl>=0?'in':'out'}`,ref:'within 10°',flag:fl>10,better:'low',why:'Left knee caves in at the bottom of the squat',bones:[['lHip','lKn'],['lKn','lAn']]},
-   {id:'fr',label:'Right knee position',val:fr,txt:`${r0(Math.abs(fr))}° ${fr>=0?'in':'out'}`,ref:'within 10°',flag:fr>10,better:'low',why:'Right knee caves in at the bottom of the squat',bones:[['rHip','rKn'],['rKn','rAn']]},
-   {id:'shift',label:'Weight shift',val:sh,txt:`${r0(sh)}% to ${toL?'L':'R'}`,ref:'under 15%',flag:sh>15,better:'low',why:`Shifts weight to the ${toL?'left':'right'}, offloading the other side`,bones:[['lHip','rHip']]}]}},
- {k:'sq_s',name:'Double-leg squat',view:'Side',how:'Side-on to the camera, squat as deep as comfortable for 3 reps.',pick:'knee',
-  m:p=>{const th=deg(Math.atan2(p.kn.y-p.hip.y,Math.abs(p.kn.x-p.hip.x)||1e-6));const kf=180-ang(p.hip,p.kn,p.an);const d=fromVert(p.hip,p.sh)-fromVert(p.an,p.kn);return[
-   {id:'depth',label:'Depth: thigh above parallel',val:th,txt:th<=0?'at/below parallel':`${r0(th)}° above`,ref:'within 15°',flag:th>15,better:'low',why:'Can\'t reach squat depth: check hip and ankle mobility',bones:[['hip','kn']]},
-   {id:'kf',label:'Knee bend at bottom',val:kf,txt:`${r0(kf)}°`,ref:'info',flag:false,better:'high',why:'',bones:[]},
-   {id:'lean',label:'Trunk vs shin angle',val:d,txt:`${r0(d)}°`,ref:'under 15°',flag:d>15,better:'low',why:'Chest falls forward more than the shins: ankle mobility or hip/core control',bones:[['sh','hip']]}]}},
- {k:'sls_l',name:'Single-leg squat, left',view:'Front',fr:1,how:'Facing the camera, stand on the LEFT leg and squat slowly 3 times.',pick:'low',m:p=>slsMets(p,'L')},
- {k:'sls_r',name:'Single-leg squat, right',view:'Front',fr:1,how:'Facing the camera, stand on the RIGHT leg and squat slowly 3 times.',pick:'low',m:p=>slsMets(p,'R')},
+ {k:'post_f',name:'Standing posture',view:'Front',fr:1,how:'Stand relaxed, feet hip-width, arms at sides. Photo or 3-second video.',pick:'mid',
+  m:(p,d)=>{const h=tilt(p.lEar,p.rEar),s=tilt(p.lSh,p.rSh),pl=tilt(p.lHip,p.rHip);return[
+   M('head','Head tilt',h,`${r0(h)}° ${lowSide(p.lEar,p.rEar)}`,'low',4,7,'Head tilts to one side at rest',[['lEar','rEar']],'≤ 4°'),
+   M('sh','Shoulder height',s,`${r0(s)}° ${lowSide(p.lSh,p.rSh)}${cm(Math.abs(p.lSh.y-p.rSh.y),d)}`,'low',3,5,'One shoulder sits lower',[['lSh','rSh']],'≤ 3°'),
+   M('pel','Pelvis level',pl,`${r0(pl)}° ${lowSide(p.lHip,p.rHip)}${cm(Math.abs(p.lHip.y-p.rHip.y),d)}`,'low',3,5,'Pelvis is not level',[['lHip','rHip']],'≤ 3°')]}},
+ {k:'post_s',name:'Standing posture',view:'Side',how:'Stand relaxed, side-on to the camera. Photo or 3-second video.',pick:'mid',
+  m:(p,d)=>{const c=deg(Math.atan2(p.sh.y-p.ear.y,Math.abs(p.ear.x-p.sh.x)||1e-6)),t=fromVert(p.hip,p.sh);return[
+   M('cva','Head position (CVA estimate)',c,`${r0(c)}°${cm(Math.abs(p.ear.x-p.sh.x),d).replace(' cm',' cm forward')}`,'high',50,45,'Head sits forward of the shoulders',[['ear','sh']],'≥ 50°'),
+   M('trunk','Trunk off vertical',t,`${r0(t)}°`,'low',8,12,'Upper body leans off the hips at rest',[['sh','hip']],'≤ 8°')]}},
+ {k:'sq_f',name:'Double-leg squat',view:'Front',fr:1,how:'Facing the camera, arms forward, 3 slow squats as deep as comfortable.',pick:'low',
+  m:(p,d)=>{const mh=mid(p.lHip,p.rHip),ma=mid(p.lAn,p.rAn);const hw=Math.abs(p.lHip.x-p.rHip.x)||1;const sh=Math.abs(mh.x-ma.x)/hw*100;const toL=(mh.x-ma.x)*(p.lAn.x-p.rAn.x)>0;return[
+   kneeM('fl','Left knee track',p.lHip,p.lKn,p.lAn,mh.x,d,[['lHip','lKn'],['lKn','lAn']],'Left knee caves inward at the bottom of the squat'),
+   kneeM('fr','Right knee track',p.rHip,p.rKn,p.rAn,mh.x,d,[['rHip','rKn'],['rKn','rAn']],'Right knee caves inward at the bottom of the squat'),
+   M('shift','Weight shift',sh,`${r0(sh)}% to ${toL?'L':'R'}${cm(Math.abs(mh.x-ma.x),d)}`,'low',15,25,`Shifts weight to the ${toL?'left':'right'} at the bottom of the squat`,[['lHip','rHip']],'≤ 15% of hip width')]}},
+ {k:'sq_s',name:'Double-leg squat',view:'Side',how:'Side-on to the camera, 3 slow squats as deep as comfortable.',pick:'knee',
+  m:(p,d)=>{const th=deg(Math.atan2(p.kn.y-p.hip.y,Math.abs(p.kn.x-p.hip.x)||1e-6));const kf=180-ang(p.hip,p.kn,p.an);const df=fromVert(p.hip,p.sh)-fromVert(p.an,p.kn);return[
+   M('depth','Depth (thigh above parallel)',th,th<=0?'at/below parallel':`${r0(th)}° above`,'low',15,30,"Can't reach squat depth: hip or ankle mobility",[['hip','kn']],'≤ 15°'),
+   M('kf','Knee bend at the bottom',kf,`${r0(kf)}°`,'info',0,0,'',[]),
+   M('lean','Trunk vs shin angle',df,`${r0(df)}°`,'low',15,25,'Chest falls forward more than the shins: ankle mobility or hip/core control',[['sh','hip']],'≤ 15°')]}},
+ {k:'sls_l',name:'Single-leg squat, left',view:'Front',fr:1,how:'Facing the camera, stand on the LEFT leg, 3 slow squats.',pick:'low',m:(p,d)=>slsM(p,d,'L','single-leg squat')},
+ {k:'sls_r',name:'Single-leg squat, right',view:'Front',fr:1,how:'Facing the camera, stand on the RIGHT leg, 3 slow squats.',pick:'low',m:(p,d)=>slsM(p,d,'R','single-leg squat')},
  {k:'oh',name:'Overhead reach',view:'Side',how:'Side-on, arms straight, raise both arms overhead as high as possible, 3 reps.',pick:'reach',
-  m:p=>{const f=ang(p.hip,p.sh,p.wr),t=fromVert(p.hip,p.sh);return[
-   {id:'flex',label:'Shoulder flexion',val:f,txt:`${r0(f)}°`,ref:'165° or more',flag:f<165,better:'high',why:'Can\'t get the arms fully overhead: shoulder or thoracic mobility',bones:[['sh','wr']]},
-   {id:'arch',label:'Trunk compensation',val:t,txt:`${r0(t)}°`,ref:'under 10°',flag:t>10,better:'low',why:'Leans or arches the back to get the arms up',bones:[['sh','hip']]}]}}];
+  m:(p,d)=>{const f=ang(p.hip,p.sh,p.wr),t=fromVert(p.hip,p.sh);return[
+   M('flex','Shoulder flexion',f,`${r0(f)}°`,'high',165,150,"Can't get the arms fully overhead: shoulder or thoracic mobility",[['sh','wr']],'≥ 165°'),
+   M('arch','Trunk compensation',t,`${r0(t)}°`,'low',10,15,'Leans or arches the back to get the arms up',[['sh','hip']],'≤ 10°')]}},
+ {k:'lunge_l',name:'Forward lunge, left',view:'Front',fr:1,how:'Facing the camera, step forward with the LEFT leg into a lunge, 3 reps.',pick:'low',m:(p,d)=>lungeM(p,d,'L')},
+ {k:'lunge_r',name:'Forward lunge, right',view:'Front',fr:1,how:'Facing the camera, step forward with the RIGHT leg into a lunge, 3 reps.',pick:'low',m:(p,d)=>lungeM(p,d,'R')},
+ {k:'sd_l',name:'Lateral step-down, left',view:'Front',fr:1,how:'Stand on the LEFT leg on a 15–20 cm step, facing the camera. Slowly lower the right heel to tap the floor, 5 reps.',pick:'low',sd:'L',m:(p,d)=>sdM(p,d,'L')},
+ {k:'sd_r',name:'Lateral step-down, right',view:'Front',fr:1,how:'Stand on the RIGHT leg on a 15–20 cm step, facing the camera. Slowly lower the left heel to tap the floor, 5 reps.',pick:'low',sd:'R',m:(p,d)=>sdM(p,d,'R')},
+ {k:'bal_l',name:'Single-leg balance, left',view:'Front',fr:1,how:'Facing the camera, stand on the LEFT leg, hands on hips, up to 30 s. Record until the foot touches down.',pick:'mid',bal:'L',m:(p,d)=>balM(p,d,'L')},
+ {k:'bal_r',name:'Single-leg balance, right',view:'Front',fr:1,how:'Facing the camera, stand on the RIGHT leg, hands on hips, up to 30 s. Record until the foot touches down.',pick:'mid',bal:'R',m:(p,d)=>balM(p,d,'R')}];
 const TT=Object.fromEntries(TESTS.map(t=>[t.k,t]));
+const PAIRS=[['sls_l','sls_r','fppa','Single-leg squat knee track',5],['lunge_l','lunge_r','fppa','Lunge knee track',5],['sd_l','sd_r','piva','Step-down quality',2],['bal_l','bal_r','hold','Single-leg balance time',5]];
+const RATE_PTS={on:100,bord:50,err:0};
+function metsOf(k,d){try{return TT[k].m(d.pts,d)}catch(e){return[]}}
+function rate(m,d){if(d.variant&&d.variant[m.id])return'var';if(m.dir==='info')return'info';if(m.dir==='low')return m.val<=m.ok?'on':m.val<=m.bad?'bord':'err';return m.val>=m.ok?'on':m.val>=m.bad?'bord':'err'}
+const RLAB={on:'On target',bord:'Borderline',err:'Error',var:'Variant',info:'Reference'};
+function testScore(k,d){const r=metsOf(k,d).map(m=>rate(m,d)).filter(x=>x in RATE_PTS);if(!r.length)return null;return r0(r.reduce((a,x)=>a+RATE_PTS[x],0)/r.length)}
 
-/* ---------- storage (IndexedDB on this device) ---------- */
+/* ================= storage (IndexedDB on this iPad) ================= */
 let idb=null;const mem=new Map();
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('amscreen',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
-const store=m=>idb.transaction('s',m).objectStore('s');
-const req=r=>new Promise(res=>{r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});
-async function dbAll(){if(!idb)return[...mem.values()];return(await req(store('readonly').getAll()))||[]}
-async function dbPut(s){mem.set(s.id,s);if(idb)await req(store('readwrite').put(s))}
-async function dbDel(id){mem.delete(id);if(idb)await req(store('readwrite').delete(id))}
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('amscreen',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('s'))r.result.createObjectStore('s',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+const st=m=>idb.transaction('s',m).objectStore('s');
+const rq=r=>new Promise(res=>{r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});
+async function dbAll(){if(!idb)return[...mem.values()];return(await rq(st('readonly').getAll()))||[]}
+async function dbPut(s){mem.set(s.id,s);if(idb)await rq(st('readwrite').put(s))}
+async function dbDel(id){mem.delete(id);if(idb)await rq(st('readwrite').delete(id))}
 
-/* ---------- state ---------- */
-let sessions=[],cur=null,tab='screen',live={},tracker=null,trackMode='loading';
-const newSession=(pid='')=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),patient:pid,date:today(),visit:'Initial exam',nprs:'',om:'ODI',oms:'',psfs:[{a:'',s:''},{a:'',s:''},{a:'',s:''}],str:[{n:'Hip abduction',l:'',r:''},{n:'Grip',l:'',r:''}],notes:'',tests:{}});
-let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{await dbPut(cur);sessions=await dbAll();toast('Saved')},400)}
-function toast(t){let e=$('.toast');if(!e){e=document.createElement('div');e.className='toast';document.body.append(e)}e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,1400)}
+/* ================= state ================= */
+let sessions=[],cur=null,tab='intake',live={},tracker=null,trackMode='loading',pend={};
+const newSession=(pid='')=>({v:1,id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),patient:pid,date:today(),visit:'Initial exam',
+ profile:{height:'',goal:'',activity:'',days:'',equipment:'',injuries:''},regions:[],q:{},nprs:{cur:'',best:'',worst:''},psfs:Array.from({length:5},()=>({a:'',s:''})),
+ str:[{n:'Hip abduction',l:'',r:''},{n:'Grip',l:'',r:''}],setup:{ok:false,items:{},shoes:''},notes:'',tests:{}});
+let saveT;function save(){if(!cur.patient)return;clearTimeout(saveT);saveT=setTimeout(async()=>{await dbPut(cur);sessions=await dbAll();toast('Saved')},500)}
+function toast(t){let e=$('.toast');if(!e){e=document.createElement('div');e.className='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,1400)}
+const prevSession=s=>sessions.filter(x=>x.patient&&x.patient===s.patient&&x.id!==s.id&&(x.date+x.id)<(s.date+s.id)).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id))[0];
+function setPath(o,path,v){const ks=path.split('.');let t=o;for(let i=0;i<ks.length-1;i++)t=t[ks[i]];t[ks.at(-1)]=v}
+function getPath(o,path){return path.split('.').reduce((t,k)=>t?.[k],o)}
 
-/* ---------- drawing ---------- */
+/* ================= drawing ================= */
 const imgCache=new Map();
 function loadImg(src){if(imgCache.has(src))return imgCache.get(src);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});imgCache.set(src,p);return p}
-function metsOf(k,pts){try{return TT[k].m(pts)}catch(e){return[]}}
-async function drawTest(cv,k,data,imgEl){const t=TT[k];const img=imgEl||await loadImg(data.img);cv.width=data.w;cv.height=data.h;const c=cv.getContext('2d');if(img)c.drawImage(img,0,0,data.w,data.h);
-  const p=data.pts,ms=metsOf(k,p),bad=new Set();ms.filter(m=>m.flag).forEach(m=>m.bones.forEach(b=>bad.add(b.join())));
-  const lw=Math.max(3,data.w/160),cs=getComputedStyle(document.documentElement);
-  // guides: plumb/level lines
-  c.setLineDash([lw*2,lw*2]);c.lineWidth=lw/1.5;c.strokeStyle='rgba(255,255,255,.7)';
-  if(t.fr){const mh=mid(p.lHip,p.rHip);c.beginPath();c.moveTo(mh.x,0);c.lineTo(mh.x,data.h);c.stroke()}else{c.beginPath();c.moveTo(p.an.x,0);c.lineTo(p.an.x,data.h);c.stroke()}
-  c.setLineDash([]);
-  for(const b of(t.fr?FB:SB)){const a=p[b[0]],z=p[b[1]];if(!a||!z)continue;const isBad=bad.has(b.join());c.lineCap='round';c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=lw+3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(z.x,z.y);c.stroke();c.strokeStyle=isBad?'#ff3b30':'#38d39f';c.lineWidth=lw;c.stroke()}
-  for(const key of(t.fr?FR:SD)){const q=p[key];if(!q)continue;c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,lw*1.4,0,7);c.fill();c.strokeStyle='#111';c.lineWidth=lw/2;c.stroke()}
-  return ms}
-function metsHTML(ms){return`<ul class="mets">${ms.map(m=>`<li class="${m.ref==='info'?'':m.flag?'bad':'good'}"><span>${esc(m.label)}<small>Target: ${esc(m.ref)}</small></span><span class="v">${esc(m.txt)}</span></li>`).join('')}</ul>`}
+const COL={on:'#16c2b0',bord:'#f0b429',err:'#ff3fa4',var:'#aab4bb',info:'#16c2b0'};
+async function drawTest(cv,k,d,imgEl){const t=TT[k];const img=imgEl||await loadImg(d.img);cv.width=d.w;cv.height=d.h;const c=cv.getContext('2d');if(img)c.drawImage(img,0,0,d.w,d.h);
+ const p=d.pts,ms=metsOf(k,d),boneR={};const sev={on:0,info:0,var:0,bord:1,err:2};
+ ms.forEach(m=>{const r=rate(m,d);m.bones.forEach(b=>{const key=b.join();if(!(key in boneR)||sev[r]>sev[boneR[key]])boneR[key]=r})});
+ const lw=Math.max(3,d.w/150);
+ c.setLineDash([lw*2,lw*1.6]);c.lineWidth=lw/1.4;c.strokeStyle='rgba(255,255,255,.85)';
+ for(const m of ms)if(/^f/.test(m.id)&&m.bones.length===2){const h=p[m.bones[0][0]],a=p[m.bones[1][1]];c.beginPath();c.moveTo(h.x,h.y);c.lineTo(a.x,a.y);c.stroke()}
+ if(!t.fr){c.beginPath();c.moveTo(p.an.x,0);c.lineTo(p.an.x,d.h);c.stroke()}
+ c.setLineDash([]);
+ for(const b of(t.fr?BF:BS)){const a=p[b[0]],z=p[b[1]];if(!a||!z)continue;c.lineCap='round';c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=lw+3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(z.x,z.y);c.stroke();c.strokeStyle=COL[boneR[b.join()]||'on'];c.lineWidth=lw;c.stroke()}
+ for(const key of(t.fr?RF:RS)){if(key==='nose')continue;const q=p[key];if(!q)continue;c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,lw*1.3,0,7);c.fill();c.strokeStyle='#111';c.lineWidth=lw/2;c.stroke()}
+ return ms}
+function metsHTML(k,d,editable){const ms=metsOf(k,d);if(!ms.length)return'<p class="note">No measurements yet.</p>';return`<ul class="mets">${ms.map(m=>{const r=rate(m,d);return`<li><span>${esc(m.label)}<small>Target ${esc(m.ref)}${r==='var'?' · marked as variant':''}</small></span><span class="chip ${r}" title="${RLAB[r]}">${esc(m.txt)}</span>${editable&&m.dir!=='info'?`<button class="vbtn" data-var="${esc(m.id)}">${r==='var'?'Undo variant':'Mark as variant (intended)'}</button>`:''}</li>`}).join('')}</ul>`}
+const legend='<div class="legend"><span class="on">On target</span><span class="bord">Borderline</span><span class="err">Error</span><span class="var">Variant</span></div>';
 
-/* ---------- pose tracking ---------- */
-async function initTracker(){const base=document.baseURI.replace(/[^/]*$/,'');const tries=[[base+'mp/vision_bundle.mjs',base+'mp/wasm'],['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs','https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm']];
-  for(const[mod,wasm]of tries){try{const v=await import(mod);const fs=await v.FilesetResolver.forVisionTasks(wasm);tracker=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'mp/pose_lite.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:1});trackMode='auto';break}catch(e){console.warn('tracker',mod,e)}}
-  if(!tracker)trackMode='manual';
-  $('#status').innerHTML=trackMode==='auto'?'Auto-tracking <b>ready</b>':'Manual mode: drag the points onto the joints';}
-function toPts(k,lm,W,H){const t=TT[k];if(t.fr){const L=LM.L,R=LM.R,g=i=>({x:lm[i].x*W,y:lm[i].y*H});return{lEar:g(L.ear),rEar:g(R.ear),lSh:g(L.sh),rSh:g(R.sh),lHip:g(L.hip),rHip:g(R.hip),lKn:g(L.kn),rKn:g(R.kn),lAn:g(L.an),rAn:g(R.an)}}
-  const vis=s=>Object.values(LM[s]).reduce((a,i)=>a+(lm[i].visibility??1),0);const S=LM[vis('L')>=vis('R')?'L':'R'];const o={};for(const r of SD)o[r]={x:lm[S[r]].x*W,y:lm[S[r]].y*H};return o}
+/* ================= pose tracking ================= */
+async function initTracker(){const base=document.baseURI.replace(/[#?].*$/,'').replace(/[^/]*$/,'');const tries=[[base+'mp/vision_bundle.mjs',base+'mp/wasm'],['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs','https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm']];
+ let model=null;try{const r=await fetch(base+'mp/pose_full_model.wasm');if(r.ok)model=new Uint8Array(await r.arrayBuffer())}catch(e){} // the .task model file, served under a .wasm name the host accepts
+ for(const[mod,wasm]of tries){if(!model)break;try{const v=await import(mod);const fs=await v.FilesetResolver.forVisionTasks(wasm);tracker=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:model,delegate:'CPU'},runningMode:'IMAGE',numPoses:1});trackMode='auto';break}catch(e){console.warn('tracker',mod,e)}}
+ if(!tracker)trackMode='manual';
+ $('#status').innerHTML=trackMode==='auto'?'Auto-tracking <b>ready</b>':'Manual mode: drag the dots onto the joints'}
+function detect(cv){if(!tracker)return null;try{const r=tracker.detect(cv);const lm=r.landmarks?.[0];if(!lm)return null;const v=[11,12,23,24,25,26,27,28].reduce((a,i)=>a+(lm[i].visibility??1),0)/8;return v>.4?{lm,wl:r.worldLandmarks?.[0]}:null}catch(e){return null}}
+function toPts(k,lm,W,H){if(TT[k].fr){const o={};for(const r of RF)o[r]={x:lm[IDX[r]].x*W,y:lm[IDX[r]].y*H};return o}
+ const vis=s=>['ear','sh','hip','kn','an'].reduce((a,r)=>a+(lm[SIDE[s][r]].visibility??1),0);const sd=SIDE[vis('L')>=vis('R')?'L':'R'];const o={};for(const r of RS)o[r]={x:lm[sd[r]].x*W,y:lm[sd[r]].y*H};return o}
 function tplPts(k,W,H){const T=TPL[TT[k].fr?'front':'side'],o={};for(const r in T)o[r]={x:T[r][0]*W,y:T[r][1]*H};return o}
-function score(k,p){const t=TT[k];if(t.pick==='low')return(p.lHip.y+p.rHip.y)/2;if(t.pick==='knee')return-ang(p.hip,p.kn,p.an);if(t.pick==='reach')return ang(p.hip,p.sh,p.wr);return 0}
-function grab(src,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);return c}
-function detect(cv){if(!tracker)return null;try{const r=tracker.detect(cv);const lm=r.landmarks?.[0];if(!lm)return null;const v=[11,12,23,24,25,26,27,28].reduce((a,i)=>a+(lm[i].visibility??1),0)/8;return v>.4?lm:null}catch(e){return null}}
-const seek=(v,t)=>new Promise(r=>{const done=()=>{v.removeEventListener('seeked',done);r()};v.addEventListener('seeked',done);v.currentTime=t;setTimeout(done,2500)});
-async function analyze(k,file,card){const st=card.querySelector('.prog');const isImg=file.type.startsWith('image');
-  if(isImg){const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=URL.createObjectURL(file)});if(!img){st.textContent='Could not open that file.';return}
-    const sc=Math.min(1,720/img.naturalWidth),W=r0(img.naturalWidth*sc),H=r0(img.naturalHeight*sc);const cv=grab(img,W,H);const lm=detect(cv);
-    cur.tests[k]={img:cv.toDataURL('image/jpeg',.82),w:W,h:H,pts:lm?toPts(k,lm,W,H):tplPts(k,W,H),auto:!!lm};delete live[k];save();renderScreen();return}
-  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
-  await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,6000)});if(!v.videoWidth){st.textContent='Could not read that video. Try a shorter clip or a photo.';return}
-  const sc=Math.min(1,720/v.videoWidth),W=r0(v.videoWidth*sc),H=r0(v.videoHeight*sc);let dur=isFinite(v.duration)?v.duration:5;dur=Math.min(dur,12);
-  const n=tracker?Math.max(8,Math.min(48,r0(dur*6))):Math.max(2,Math.min(24,r0(dur*2)));const frames=[];
-  for(let i=0;i<n;i++){const t=dur*(i+.5)/n;await seek(v,t);st.textContent=`Analyzing frame ${i+1} of ${n}…`;const cv=grab(v,W,H);const lm=detect(cv);frames.push({t,pts:lm?toPts(k,lm,W,H):null})}
-  const ok=frames.map((f,i)=>({...f,i})).filter(f=>f.pts);let best;
-  if(ok.length){best=TT[k].pick==='mid'?ok[Math.floor(ok.length/2)]:ok.reduce((a,b)=>score(k,b.pts)>score(k,a.pts)?b:a)}else best={t:frames[Math.floor(n/2)].t,i:Math.floor(n/2),pts:tplPts(k,W,H)};
-  await seek(v,best.t);const cv=grab(v,W,H);
-  cur.tests[k]={img:cv.toDataURL('image/jpeg',.82),w:W,h:H,pts:best.pts,auto:!!ok.length};live[k]={v,frames,W,H,i:best.i};save();renderScreen()}
+function pickScore(k,lm){const t=TT[k];const P=i=>lm[i];if(t.pick==='low')return(P(23).y+P(24).y)/2;
+ const sd=(lm[23].visibility??1)>=(lm[24].visibility??1)?SIDE.L:SIDE.R;if(t.pick==='knee')return-ang(P(sd.hip),P(sd.kn),P(sd.an));if(t.pick==='reach')return ang(P(sd.hip),P(sd.sh),P(sd.wr));return 0}
+function grab(src,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,w,h);return c}
+function thumb(cv){const w=64,h=Math.max(1,r0(64*cv.height/cv.width));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,w,h);const D=x.getImageData(0,0,w,h).data;const g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=(D[i*4]*.3+D[i*4+1]*.59+D[i*4+2]*.11)|0;return{g,w,h}}
+function bbox(lm){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){if((p.visibility??1)<.3)continue;x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}const px=(x1-x0)*.25+.05,py=(y1-y0)*.12+.06;return{x0:x0-px,y0:y0-py,x1:x1+px,y1:y1+py}}
+const seek=(v,t)=>new Promise(r=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);r()};v.addEventListener('seeked',fin);v.currentTime=t;setTimeout(fin,2500)});
+const statureFactor=.89; // nose-to-ankle is about 89% of standing height
 
-/* ---------- views ---------- */
-function sessionForm(){const s=cur;return`<div class="panel">
- <h2>Session</h2>
- <label for="f-pt">Patient (initials or chart #)</label><input id="f-pt" value="${esc(s.patient)}" placeholder="e.g. JD-1042">
- <div class="row"><div><label for="f-dt">Date</label><input id="f-dt" type="date" value="${esc(s.date)}"></div><div><label for="f-np">Pain 0–10</label><input id="f-np" type="number" min="0" max="10" inputmode="numeric" value="${esc(s.nprs)}"></div></div>
- <label for="f-vt">Visit</label><select id="f-vt">${['Initial exam','Re-exam','Discharge'].map(o=>`<option ${o===s.visit?'selected':''}>${o}</option>`).join('')}</select>
- <div class="row"><div><label for="f-om">Outcome measure</label><select id="f-om">${['ODI','NDI','LEFS','QuickDASH'].map(o=>`<option ${o===s.om?'selected':''}>${o}</option>`).join('')}</select></div><div><label for="f-oms">Score</label><input id="f-oms" type="number" inputmode="decimal" value="${esc(s.oms)}"></div></div>
- <label>PSFS: activity and score 0–10</label>${s.psfs.map((r,i)=>`<div class="row"><input data-ps="${i}" data-f="a" value="${esc(r.a)}" placeholder="Activity ${i+1}" aria-label="PSFS activity ${i+1}"><input data-ps="${i}" data-f="s" type="number" min="0" max="10" inputmode="numeric" value="${esc(r.s)}" aria-label="PSFS score ${i+1}"></div>`).join('')}
- <label>Strength: dynamometer L / R</label>${s.str.map((r,i)=>`<div class="row3"><input data-st="${i}" data-f="n" value="${esc(r.n)}" aria-label="Strength test ${i+1}"><input data-st="${i}" data-f="l" type="number" inputmode="decimal" value="${esc(r.l)}" placeholder="L" aria-label="Left"><input data-st="${i}" data-f="r" type="number" inputmode="decimal" value="${esc(r.r)}" placeholder="R" aria-label="Right"></div>`).join('')}
- <button class="btn ghost small" id="addStr">Add strength test</button>
- <label for="f-nt">Notes</label><textarea id="f-nt" rows="3">${esc(s.notes)}</textarea>
- <div class="tools" style="margin-top:12px"><button class="btn small" id="newS">New session</button><button class="btn ghost small" id="reS">Re-exam this patient</button></div></div>`}
-function cardHTML(t){const d=cur.tests[t.k];return`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="view">${t.view} view</span></div>
- ${d?`<canvas class="fig" aria-label="${esc(t.name)} frame with joint markers"></canvas><div class="mx"></div>
- ${live[t.k]&&live[t.k].frames.length>1?`<label for="fr-${t.k}">Frame (auto-picked the key moment; slide to change)</label><input id="fr-${t.k}" type="range" min="0" max="${live[t.k].frames.length-1}" value="${live[t.k].i}">`:''}
- ${d.auto?'':'<p class="note">Joints not detected: tap "Edit points" and drag each dot onto the joint.</p>'}
- <div class="tools"><button class="btn ghost small" data-a="edit">Edit points</button>${t.fr?'<button class="btn ghost small" data-a="swap">Swap L/R</button>':''}<label class="btn ghost small" style="margin:0;color:var(--acc)">Retake<input type="file" accept="video/*,image/*" hidden data-a="file"></label><button class="btn danger small" data-a="del">Remove</button></div>`
- :`<p class="how">${esc(t.how)}</p><label class="btn" style="margin:0;color:#fff">Record or upload<input type="file" accept="video/*,image/*" hidden data-a="file"></label><p class="prog note" aria-live="polite"></p>`}</section>`}
-async function renderScreen(){const a=$('#app');const sp=document.activeElement?.id;a.innerHTML=`${trackMode==='manual'?'<div class="banner">Auto-tracking couldn\'t load here, so the app is in manual mode: record as usual, then drag the dots onto the joints. The angles calculate the same way.</div>':''}
- <div class="grid">${sessionForm()}<div><div class="hd" style="margin-bottom:12px"><h2 style="margin:0">Tests</h2><span class="note">${Object.keys(cur.tests).length} of ${TESTS.length} done · back camera, phone at hip height, 2–3 m away</span></div><div class="cards">${TESTS.map(cardHTML).join('')}</div></div></div>`;
-  if(sp&&document.getElementById(sp))document.getElementById(sp).focus();
-  for(const card of a.querySelectorAll('.card')){const k=card.dataset.k,d=cur.tests[k];if(!d)continue;const cv=card.querySelector('canvas');const ms=await drawTest(cv,k,d);card.querySelector('.mx').innerHTML=metsHTML(ms);wireCanvas(cv,k,card)}}
+/* ---------- setup checks: red = re-record, amber = use with caution ---------- */
+function setupChecks(k,F,key,d){const t=TT[k],w=[];const ok=F.filter(f=>f.lm);const n=F.length;
+ const add=(lvl,title,fix)=>w.push({lvl,title,fix});
+ if(!tracker)return w;
+ if(n>1){const tr=ok.length/n*100;d.track=r0(tr);
+  if(tr<80)add('red',`Body tracked in only ${r0(tr)}% of frames`,'Re-record: whole body in frame, better light, plain background, fitted clothing.');
+  else if(tr<95)add('amber',`Body tracked in ${r0(tr)}% of frames`,'Film better next time: whole body in frame, light from the front, nothing behind the patient.')}else d.track=ok.length?100:0;
+ if(!ok.length){add('red','No body found','Re-record with the whole body in frame, 2–3 m away, good light.');return w}
+ // camera movement: background pixels changing between frames
+ if(n>2){const diffs=[];for(let i=1;i<n;i++){const a=F[i-1],b=F[i];if(!a.th||!b.th)continue;const bA=a.lm?bbox(a.lm):null,bB=b.lm?bbox(b.lm):null;let s=0,c=0;const{w:W,h:H}=a.th;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const nx=x/W,ny=y/H;if(bA&&nx>bA.x0&&nx<bA.x1&&ny>bA.y0&&ny<bA.y1)continue;if(bB&&nx>bB.x0&&nx<bB.x1&&ny>bB.y0&&ny<bB.y1)continue;s+=Math.abs(a.th.g[y*W+x]-b.th.g[y*W+x]);c++}if(c>50)diffs.push(s/c)}
+  const md=median(diffs);d.motion=r1(md);if(md>14)add('red','Camera is moving','Put the iPad on the tripod and re-record. A moving camera throws off every angle.');else if(md>9)add('amber','Camera may be moving','Check the tripod is locked and nobody bumps it.')}
+ const lm=F[key].lm||ok[0].lm;const need=[0,27,28].concat(k==='oh'?[15,16]:[]);
+ const cut=need.some(i=>lm[i].y<.01||lm[i].y>.99||lm[i].x<.01||lm[i].x>.99||(lm[i].visibility??1)<.4);
+ if(cut)add('red','Head, hands or feet cut off','Step back or move the iPad back so the whole body stays in frame for the whole movement.');
+ const fill=Math.max(...ok.map(f=>(f.lm[27].y+f.lm[28].y)/2-f.lm[0].y));d.fill=r1(fill*100);
+ if(fill<.45)add('amber',`Patient fills only ${r0(fill*100)}% of the frame height`,'Move closer (or zoom less) for more accurate angles.');else if(fill>.93)add('amber','Patient fills the whole frame','Move the iPad back a little so nothing gets cut off.');
+ const prev=prevSession(cur)?.tests?.[k];if(prev&&prev.fill&&Math.abs(d.fill-prev.fill)/prev.fill>.1)add('amber',`Distance changed from last visit (${r0(prev.fill)}% → ${r0(d.fill)}% of frame)`,'Check the patient is on the tape mark and the tripod is in the same spot.');
+ const ms=mid(lm[11],lm[12]),mh=mid(lm[23],lm[24]);const ratio=Math.abs(lm[11].x-lm[12].x)/(dist(ms,mh)||1);
+ if(t.fr&&ratio<.35)add('red','This looks like a side view','This test needs a front view. Turn the patient to face the camera.');
+ if(!t.fr&&ratio>.6)add('red','This looks like a front view','This test needs a side view. Turn the patient side-on to the camera.');
+ const wl=F[key].wl||ok[0].wl;if(t.fr&&wl&&(Math.abs(wl[11].z-wl[12].z)>.15||Math.abs(wl[23].z-wl[24].z)>.12))add('amber','Patient is turned at an angle','Square the patient to the camera (hips and shoulders facing it).');
+ const lum=F[key].lum??ok[0].lum;if(lum){if(lum.all<70)add('amber','Too dark','Turn on more light or face the patient toward a window.');else if(lum.bg-lum.body>55)add('amber','Patient is backlit','Bright light behind the patient. Turn so the light is behind the camera.')}
+ if(t.sd&&d.extra?.step!=null&&(d.extra.step<12||d.extra.step>25))add('amber',`Step looks about ${r0(d.extra.step)} cm`,'Use a 15–20 cm step so results compare with norms and re-tests.');
+ return w}
+function lumOf(cv,lm){const th=thumb(cv);const b=lm?bbox(lm):null;let a=0,bs=0,bc=0,ps=0,pc=0;for(let y=0;y<th.h;y++)for(let x=0;x<th.w;x++){const v=th.g[y*th.w+x];a+=v;const nx=x/th.w,ny=y/th.h;if(b&&nx>b.x0&&nx<b.x1&&ny>b.y0&&ny<b.y1){ps+=v;pc++}else{bs+=v;bc++}}return{th,lum:{all:a/(th.w*th.h),bg:bc?bs/bc:0,body:pc?ps/pc:0}}}
+
+/* ---------- analysis of one recording ---------- */
+async function analyze(k,file,card){const t=TT[k];const pr=card.querySelector('.prog');const say=s=>{if(pr)pr.textContent=s};const isImg=file.type.startsWith('image');const F=[];let W,H,v=null;
+ if(isImg){const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=URL.createObjectURL(file)});if(!img){say('Could not open that file.');return}
+  const sc=Math.min(1,720/img.naturalWidth);W=r0(img.naturalWidth*sc);H=r0(img.naturalHeight*sc);const cv=grab(img,W,H);const det=detect(cv);const L=lumOf(cv,det?.lm);F.push({t:0,cv,lm:det?.lm,wl:det?.wl,th:L.th,lum:L.lum})}
+ else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+  await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,8000)});if(!v.videoWidth){say('Could not read that video. Try a shorter clip.');return}
+  const sc=Math.min(1,720/v.videoWidth);W=r0(v.videoWidth*sc);H=r0(v.videoHeight*sc);let dur=isFinite(v.duration)?v.duration:5;dur=Math.min(dur,t.bal?45:15);
+  const fps=t.bal?3:6;const n=tracker?Math.max(8,Math.min(t.bal?135:72,r0(dur*fps))):Math.max(2,Math.min(24,r0(dur*2)));
+  for(let i=0;i<n;i++){const tt=dur*(i+.5)/n;await seek(v,tt);say(`Analyzing frame ${i+1} of ${n}…`);const cv=grab(v,W,H);const det=detect(cv);const L=lumOf(cv,det?.lm);F.push({t:tt,lm:det?.lm,wl:det?.wl,th:L.th,lum:L.lum})}}
+ const ok=F.map((f,i)=>({...f,i})).filter(f=>f.lm);let key;
+ if(!ok.length)key=Math.floor(F.length/2);else if(t.pick==='mid')key=ok[Math.floor(ok.length/2)].i;else key=ok.reduce((a,b)=>pickScore(k,b.lm)>pickScore(k,a.lm)?b:a).i;
+ const d={img:'',w:W,h:H,pts:F[key].lm?toPts(k,F[key].lm,W,H):tplPts(k,W,H),auto:!!F[key].lm,variant:{},extra:{},warn:[],n:F.length};
+ const hIn=+cur.profile.height;if(hIn&&ok.length){const px=Math.max(...ok.map(f=>((f.lm[27].y+f.lm[28].y)/2-f.lm[0].y)*H));if(px>50)d.scale=hIn*2.54*statureFactor/px}
+ if(t.bal&&ok.length){const st=t.bal,sa=st==='L'?27:28,sw=st==='L'?28:27;let start=null,end=null,xs=[];
+  for(const f of ok){const body=((f.lm[27].y+f.lm[28].y)/2-f.lm[0].y)||.5;const up=(f.lm[sa].y-f.lm[sw].y)>.04*body;if(up&&start===null)start=f.t;if(start!==null&&end===null){if(up)xs.push((f.lm[23].x+f.lm[24].x)/2);else end=f.t}}
+  if(start!==null){d.extra.hold=r1(Math.min(30,(end??ok.at(-1).t)-start));if(xs.length>1){const rg=(Math.max(...xs)-Math.min(...xs))*W;d.extra.sway=d.scale?r1(rg*d.scale):r1(rg/(H*.89)*100)}}}
+ if(t.bal)d.extra.eyes=pend[k]||'open';
+ if(t.sd&&ok.length&&d.scale){const sa=t.sd==='L'?27:28,sw=t.sd==='L'?28:27;const floor=Math.max(...ok.map(f=>f.lm[sw].y)),top=median(ok.map(f=>f.lm[sa].y));d.extra.step=r1((floor-top)*H*d.scale)}
+ d.warn=setupChecks(k,F,key,d);
+ if(v){await seek(v,F[key].t);const cv=grab(v,W,H);d.img=cv.toDataURL('image/jpeg',.82)}else d.img=F[0].cv.toDataURL('image/jpeg',.82);
+ cur.tests[k]=d;live[k]=v?{v,F:F.map(f=>({t:f.t,lm:f.lm})),W,H,i:key}:null;save();renderScreen()}
+
+/* ================= views ================= */
+const field=(id,lab,path,type='text',extra='')=>`<label for="${id}">${lab}</label><input id="${id}" data-b="${path}" type="${type}" value="${esc(getPath(cur,path))}" ${extra}>`;
+function header(){$('#who').innerHTML=cur.patient?`<b>${esc(cur.patient)}</b> · ${esc(cur.visit)} · ${esc(cur.date)}`:'New session: enter the patient on the Intake tab'}
+function renderIntake(){const s=cur,prev=prevSession(s);$('#app').innerHTML=`
+ <div class="cols"><div class="panel"><h2>Patient & visit</h2>
+  ${field('i-pt','Patient (initials or chart #; made-up patients only for now)','patient','text','placeholder="e.g. TEST-01" autocomplete="off"')}
+  <div class="r2"><div>${field('i-dt','Date','date','date')}</div><div><label for="i-vt">Visit</label><select id="i-vt" data-b="visit">${['Initial exam','Re-exam','Discharge','Quick screen (tent)'].map(o=>`<option ${o===s.visit?'selected':''}>${o}</option>`).join('')}</select></div></div>
+  ${field('i-ht','Height (inches): used to turn the video into cm','profile.height','number','inputmode="decimal" placeholder="e.g. 66"')}
+  <div class="tools" style="margin-top:14px"><button class="btn small" id="newS">New patient</button><button class="btn ghost small" id="reS">Start re-exam for this patient</button></div>
+  ${prev?`<p class="note">Last visit: ${esc(prev.date)} · ${esc(prev.visit)}</p>`:''}</div>
+ <div class="panel"><h2>Profile</h2>
+  ${field('i-goal','Main goal','profile.goal','text','placeholder="e.g. run a half marathon pain-free"')}
+  <div class="r2"><div>${field('i-act','Sport / activity','profile.activity')}</div><div><label for="i-days">Training days per week</label><select id="i-days" data-b="profile.days">${['','0','1','2','3','4','5','6','7'].map(o=>`<option ${o===s.profile.days?'selected':''}>${o}</option>`).join('')}</select></div></div>
+  ${field('i-eq','Equipment at home / gym','profile.equipment')}
+  <label for="i-inj">Injuries, surgeries, pain history</label><textarea id="i-inj" data-b="profile.injuries" rows="3">${esc(s.profile.injuries)}</textarea></div>
+ <div class="panel"><h2>Area of complaint</h2><p class="note" style="margin:0">Picks the questionnaire(s) on the next tab.</p>
+  ${Object.entries(QUEST).map(([k,q])=>`<label class="chk"><input type="checkbox" data-reg="${k}" ${s.regions.includes(k)?'checked':''}> ${q.region} <span class="note">(${k})</span></label>`).join('')}
+  <div style="margin-top:14px"><button class="btn" data-go="quest">Next: questionnaires</button></div></div></div>`}
+function renderQuest(){const s=cur;const qs=s.regions;$('#app').innerHTML=`
+ <div class="banner note" style="margin-bottom:14px">The patient fills in your licensed paper form; enter the score they marked for each item. Only the numbers are stored.</div>
+ <div class="cols"><div class="panel"><h2>Pain (0–10)</h2><div class="r2" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['cur','Now'],['best','Best 24 h'],['worst','Worst 24 h']].map(([k,l])=>`<div>${field('p-'+k,l,'nprs.'+k,'number','min="0" max="10" inputmode="numeric"')}</div>`).join('')}</div></div>
+ <div class="panel"><h2>Goals (PSFS 0–10)</h2>${s.psfs.map((r,i)=>`<div class="r2" style="grid-template-columns:minmax(0,1fr) 76px;margin-bottom:6px"><input data-b="psfs.${i}.a" value="${esc(r.a)}" placeholder="Activity ${i+1}" aria-label="PSFS activity ${i+1}"><input data-b="psfs.${i}.s" type="number" min="0" max="10" inputmode="numeric" value="${esc(r.s)}" aria-label="PSFS score ${i+1}"></div>`).join('')}
+  <p class="score" id="psfsScore">${psfsTxt(s)}</p></div></div>
+ ${qs.length?qs.map(k=>{const q=QUEST[k];const a=s.q[k]||[];return`<div class="panel"><h2>${q.name} (${k})</h2><div class="items">${q.items.map((it,i)=>`<div class="item"><span>${i+1}. ${esc(it)}</span><select data-q="${k}" data-i="${i}" aria-label="${k} ${esc(it)}"><option value=""></option>${Array.from({length:q.max-q.min+1},(_,j)=>j+q.min).map(v=>`<option ${String(a[i]??'')===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}</div><div class="score" id="qs-${k}">${qTxt(k,a)}</div></div>`}).join(''):'<div class="panel"><p class="note" style="margin:0">No area of complaint picked. Go back to Intake and tick one.</p></div>'}
+ <button class="btn" data-go="screen">Next: movement screen</button>`}
+function qTxt(k,a){const r=scoreQ(k,a);if(!r)return'<span class="note">Enter item scores to score it.</span>';if(r.err)return`<span class="note">${esc(r.err)}</span>`;const p=prevSession(cur);let ch='';const pr=p?.q?.[k]?scoreQ(k,p.q[k]):null;
+ if(pr&&!pr.err){const dlt=r.score-pr.score,good=QUEST[k].better==='high'?dlt>0:dlt<0;ch=Math.abs(dlt)>=MCID[k]?` <span class="${good?'up':'dn'}">${good?'Meaningful improvement':'Meaningfully worse'} (${dlt>0?'+':''}${r1(dlt)} since ${esc(p.date)})</span>`:` <span class="note">${dlt>0?'+':''}${r1(dlt)} since ${esc(p.date)} (under the ${MCID[k]}-point threshold)</span>`}
+ return`<b>${esc(r.txt)}</b><span>${esc(r.band)}</span>${r.warn?`<span class="note">${esc(r.warn)}</span>`:''}${ch}`}
+function psfsAvg(s){const v=s.psfs.filter(r=>r.a&&r.s!=='').map(r=>+r.s);return v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null}
+function psfsTxt(s){const a=psfsAvg(s);return a==null?'<span class="note">Name an activity and score it.</span>':`<b>${a}</b><span>average of ${s.psfs.filter(r=>r.a&&r.s!=='').length} goals (10 = back to normal)</span>`}
+function setupPanel(){const s=cur,p=prevSession(s);const items=[['tripod','iPad on the tripod, rear camera (not handheld)'],['height','Camera at hip height and level (check the bubble level)'],['mark','Patient on the tape mark, camera 2–3 m away'],['step','15–20 cm step ready for the step-down'],['light','Light from the front or side, no window behind the patient'],['clothes','Fitted clothing or shorts; knees and hips visible']];
+ const all=items.every(([k])=>s.setup.items[k])&&s.setup.shoes;
+ if(s.setup.ok)return`<div class="panel tools" style="justify-content:space-between"><span>✓ Setup confirmed · shoes ${esc(s.setup.shoes)}${p?.setup?.shoes&&p.setup.shoes!==s.setup.shoes?` <b class="err">(last visit: shoes ${esc(p.setup.shoes)})</b>`:''}</span><button class="btn ghost small" id="setupEdit">Review checklist</button></div>`;
+ return`<div class="panel"><h2>Before you record: setup check</h2>${p?`<p class="note" style="margin-top:0">Match last visit (${esc(p.date)}): shoes ${esc(p.setup?.shoes||'not recorded')}${(()=>{const f=Object.values(p.tests||{}).map(x=>x.fill).filter(Boolean);return f.length?`, patient filled about ${r0(median(f))}% of the frame`:''})()}.</p>`:''}
+  ${items.map(([k,l])=>`<label class="chk"><input type="checkbox" data-setup="${k}" ${s.setup.items[k]?'checked':''}> ${l}</label>`).join('')}
+  <div class="tools" style="margin:8px 0 0"><span class="lab" style="margin:0">Shoes:</span>${['on','off'].map(o=>`<label class="chk" style="margin:0 10px 0 0"><input type="radio" name="shoes" data-shoes="${o}" ${s.setup.shoes===o?'checked':''}> ${o}</label>`).join('')}</div>
+  <button class="btn" id="setupOk" style="margin-top:12px" ${all?'':'disabled'}>Setup confirmed, start recording</button></div>`}
+function warnHTML(d){const w=(d.warn||[]);if(!w.length)return'';return w.map(x=>`<div class="warn ${x.lvl==='red'&&!d.keep?'red':''}"><b>${x.lvl==='red'&&!d.keep?'Re-record: ':x.lvl==='red'?'Kept by clinician: ':'Use with caution: '}${esc(x.title)}</b>${esc(x.fix)}</div>`).join('')}
+const hasRed=d=>(d.warn||[]).some(x=>x.lvl==='red')&&!d.keep;
+function cardHTML(t){const d=cur.tests[t.k];const sc=d&&!hasRed(d)?testScore(t.k,d):null;const L=live[t.k];
+ return`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="tools"><span class="view">${t.view} view</span>${sc!=null?`<span class="tscore">${sc}/100</span>`:''}</span></div>
+ ${d?`<canvas class="fig" aria-label="${esc(t.name)} with joint markers"></canvas>${warnHTML(d)}${hasRed(d)?'':`<div class="mx"></div>`}
+  ${t.bal?`<div class="r2"><div><label for="h-${t.k}">Time held (s), auto or by stopwatch</label><input id="h-${t.k}" type="number" inputmode="decimal" data-x="hold" value="${esc(d.extra.hold??'')}"></div><div><label for="e-${t.k}">Eyes</label><select id="e-${t.k}" data-x="eyes"><option ${d.extra.eyes!=='closed'?'selected':''}>open</option><option ${d.extra.eyes==='closed'?'selected':''}>closed</option></select></div></div>`:''}
+  ${t.sd?`<label class="chk"><input type="checkbox" data-x="unsteady" ${d.extra.unsteady?'checked':''}> Unsteady on the stance leg (+1, rate by eye)</label>`:''}
+  ${L&&L.F.length>1?`<label for="fr-${t.k}">Frame (key moment auto-picked; slide to change)</label><input id="fr-${t.k}" type="range" min="0" max="${L.F.length-1}" value="${L.i}">`:''}
+  <p class="note" style="margin:0">${d.track!=null&&tracker?`Tracked in ${d.track}% of ${d.n} frames. `:''}${d.auto?'':'Joints not detected: tap Edit points and drag each dot onto the joint.'}</p>
+  <div class="tools"><button class="btn ghost small" data-a="edit">Edit points</button>${t.fr?'<button class="btn ghost small" data-a="swap">Swap L/R</button>':''}${hasRed(d)?'<button class="btn ghost small" data-a="keep">Keep anyway</button>':''}<label class="btn ghost small" style="margin:0">Re-record<input type="file" accept="video/*,image/*" hidden data-a="file"></label><button class="btn danger small" data-a="del">Remove</button></div>`
+ :`<p class="how">${esc(t.how)}</p>${t.bal?`<label for="pe-${t.k}">Eyes</label><select id="pe-${t.k}" data-pend="${t.k}"><option ${pend[t.k]!=='closed'?'selected':''}>open</option><option ${pend[t.k]==='closed'?'selected':''}>closed</option></select>`:''}
+  <label class="btn" style="margin:0;${cur.setup.ok?'':'opacity:.45;pointer-events:none'}">Record or upload video<input type="file" accept="video/*,image/*" hidden data-a="file" ${cur.setup.ok?'':'disabled'}></label><p class="prog note" aria-live="polite" style="margin:0">${cur.setup.ok?'':'Confirm the setup checklist first.'}</p>`}</section>`}
+async function renderScreen(){const a=$('#app');const done=TESTS.filter(t=>cur.tests[t.k]).length;
+ a.innerHTML=`${trackMode==='manual'?'<div class="warn" style="margin-bottom:14px"><b>Manual mode</b>Auto-tracking could not load here. Record as usual, then drag the dots onto the joints; the angles calculate the same way. Setup checks need auto-tracking.</div>':''}
+ ${setupPanel()}
+ <div class="hd" style="margin-bottom:10px"><h2 style="margin:0">Tests · ${done} of ${TESTS.length}</h2>${legend}</div>
+ <div class="cards">${TESTS.map(cardHTML).join('')}</div>
+ <div class="panel" style="margin-top:16px"><h2>Strength (dynamometer)</h2><div class="r3 note" style="font-weight:600"><span>Test</span><span>L</span><span>R</span></div>${cur.str.map((r,i)=>`<div class="r3"><input data-b="str.${i}.n" value="${esc(r.n)}" aria-label="Strength test ${i+1}"><input data-b="str.${i}.l" type="number" inputmode="decimal" value="${esc(r.l)}" aria-label="Left"><input data-b="str.${i}.r" type="number" inputmode="decimal" value="${esc(r.r)}" aria-label="Right"></div>`).join('')}
+  <div class="tools"><button class="btn ghost small" id="addStr">Add strength test</button><button class="btn" data-go="report">Next: report</button></div></div>`;
+ for(const card of a.querySelectorAll('.card')){const k=card.dataset.k,d=cur.tests[k];if(!d)continue;const cv=card.querySelector('canvas');await drawTest(cv,k,d);const mx=card.querySelector('.mx');if(mx)mx.innerHTML=metsHTML(k,d,true);wireCanvas(cv,k,card)}}
+function refreshCard(card,k,imgEl){const d=cur.tests[k];return drawTest(card.querySelector('canvas'),k,d,imgEl).then(()=>{const mx=card.querySelector('.mx');if(mx)mx.innerHTML=metsHTML(k,d,true);const sc=testScore(k,d),ts=card.querySelector('.tscore');if(ts&&sc!=null)ts.textContent=sc+'/100'})}
 function wireCanvas(cv,k,card){let drag=null;const P=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
-  cv.onpointerdown=e=>{if(!cv.classList.contains('edit'))return;const q=P(e),pts=cur.tests[k].pts;let bd=1e9;for(const key in pts){const dd=Math.hypot(pts[key].x-q.x,pts[key].y-q.y);if(dd<bd){bd=dd;drag=key}}if(bd>cv.width/8)drag=null;else cv.setPointerCapture(e.pointerId)};
-  cv.onpointermove=async e=>{if(!drag)return;cur.tests[k].pts[drag]=P(e);const ms=await drawTest(cv,k,cur.tests[k]);card.querySelector('.mx').innerHTML=metsHTML(ms)};
-  cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;save()}}}
-function findings(s){const out=[];for(const t of TESTS){const d=s.tests[t.k];if(!d)continue;for(const m of metsOf(t.k,d.pts))if(m.flag)out.push({t,m})}return out}
+ cv.onpointerdown=e=>{if(!cv.classList.contains('edit'))return;const q=P(e),pts=cur.tests[k].pts;let bd=1e9;for(const key in pts){const dd=dist(pts[key],q);if(dd<bd){bd=dd;drag=key}}if(bd>cv.width/8)drag=null;else cv.setPointerCapture(e.pointerId)};
+ cv.onpointermove=e=>{if(!drag)return;cur.tests[k].pts[drag]=P(e);refreshCard(card,k)};
+ cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;save()}}}
+function findings(s){const out=[];for(const t of TESTS){const d=s.tests[t.k];if(!d||hasRed(d))continue;for(const m of metsOf(t.k,d)){const r=rate(m,d);if(r==='err'||r==='bord')out.push({t,m,r})}}return out.sort((a,b)=>(a.r==='err'?0:1)-(b.r==='err'?0:1))}
+function lrRows(s){const out=[];for(const[a,b,id,lab,lim]of PAIRS){const da=s.tests[a],db=s.tests[b];if(!da||!db)continue;const ma=metsOf(a,da).find(m=>m.id===id),mb=metsOf(b,db).find(m=>m.id===id);if(!ma||!mb)continue;const df=Math.abs(ma.val-mb.val);out.push({lab,l:ma.txt,r:mb.txt,flag:df>lim})}return out}
 function asym(r){const l=+r.l,rr=+r.r;if(!l||!rr)return null;return Math.abs(l-rr)/Math.max(l,rr)*100}
-async function renderReport(){const s=cur,f=findings(s),done=TESTS.filter(t=>s.tests[t.k]);
-  const str=s.str.filter(r=>asym(r)!==null);const ps=s.psfs.filter(r=>r.a&&r.s!=='');
-  $('#app').innerHTML=`<div class="panel" style="margin-bottom:18px"><h2>${esc(s.patient||'Unnamed patient')} · ${esc(s.visit)} · ${esc(s.date)}</h2>
-  <p style="margin:0">${done.length?`<b>${f.length?`${f.length} thing${f.length>1?'s':''} to work on`:'All tested movements within target'}</b> across ${done.length} movement test${done.length>1?'s':''}.`:'No movement tests recorded yet.'}${s.nprs!==''?` Pain today: <b>${esc(s.nprs)}/10</b>.`:''}${s.oms!==''?` ${esc(s.om)}: <b>${esc(s.oms)}</b>.`:''}</p></div>
-  ${f.length?`<h2>What we found</h2><ul class="find" style="margin-bottom:22px">${f.map(x=>`<li><b>${esc(x.m.why)}</b><br><span class="note">${esc(x.t.name)} (${x.t.view}): ${esc(x.m.label)} ${esc(x.m.txt)}, target ${esc(x.m.ref)}</span></li>`).join('')}</ul>`:''}
-  ${str.length||ps.length?`<div class="cards" style="margin-bottom:22px">${str.length?`<div class="panel"><h3>Strength</h3><ul class="mets">${str.map(r=>{const a=asym(r);return`<li class="${a>10?'bad':'good'}"><span>${esc(r.n)}<small>L ${esc(r.l)} · R ${esc(r.r)} · target under 10% difference</small></span><span class="v">${r0(a)}% diff</span></li>`}).join('')}</ul></div>`:''}${ps.length?`<div class="panel"><h3>Your activity goals (PSFS)</h3><ul class="mets">${ps.map(r=>`<li><span>${esc(r.a)}</span><span class="v">${esc(r.s)}/10</span></li>`).join('')}</ul></div>`:''}</div>`:''}
-  <div class="cards">${done.map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="view">${t.view} view</span></div><canvas class="fig"></canvas><div class="mx"></div></section>`).join('')}</div>`;
-  for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;const ms=await drawTest(card.querySelector('canvas'),k,cur.tests[k]);card.querySelector('.mx').innerHTML=metsHTML(ms)}}
+function verdict(s){const f=findings(s).filter(x=>x.r==='err');const parts=[];const done=TESTS.filter(t=>s.tests[t.k]&&!hasRed(s.tests[t.k])).length;
+ if(done){if(f.length){const why=[...new Set(f.map(x=>x.m.why))].slice(0,3);parts.push(`Today's movement screen found ${f.length} thing${f.length>1?'s':''} to work on. The main ones: ${why.map(w=>w.charAt(0).toLowerCase()+w.slice(1)).join('; ')}.`)}else parts.push(`All ${done} movement tests were on target or close to it.`)}
+ const qs=s.regions.map(k=>{const r=scoreQ(k,s.q[k]);return r&&!r.err?`${k} ${r.txt} (${r.band})`:null}).filter(Boolean);if(qs.length)parts.push(`Questionnaire: ${qs.join(', ')}.`);
+ if(s.nprs.cur!=='')parts.push(`Pain today ${s.nprs.cur}/10.`);
+ const g=s.psfs.filter(r=>r.a&&r.s!=='');if(g.length)parts.push(`Your goals: ${g.map(r=>`${r.a} (${r.s}/10)`).join(', ')}.`);
+ const a=s.str.filter(r=>(asym(r)??0)>10);if(a.length)parts.push(`Strength differs left to right in ${a.map(r=>r.n.toLowerCase()).join(' and ')}.`);
+ parts.push(s.visit==='Discharge'?'Keep these numbers as your new baseline.':'These are the patterns your plan targets. We re-test in 4–6 visits to measure the change.');return parts.join(' ')}
+async function renderReport(){const s=cur,f=findings(s),done=TESTS.filter(t=>s.tests[t.k]);const lr=lrRows(s);const str=s.str.filter(r=>asym(r)!==null);
+ $('#app').innerHTML=`<div class="tools" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">${esc(s.patient||'Unnamed patient')} · ${esc(s.visit)} · ${esc(s.date)}</h2><button class="btn" id="pdf">Save PDF for the patient</button></div>
+ <p class="note" id="pdfmsg" aria-live="polite"></p>
+ <p class="verdict">${esc(verdict(s))}</p>
+ ${f.length?`<h2>Findings</h2><ul class="find">${f.map(x=>`<li class="${x.r==='bord'?'b':''}"><b>${esc(x.m.why)}</b><br><span class="note">${esc(x.t.name)} (${x.t.view}): ${esc(x.m.label)} ${esc(x.m.txt)}, target ${esc(x.m.ref)} · ${RLAB[x.r]}</span></li>`).join('')}</ul>`:''}
+ <div class="cols">${lr.length?`<div class="panel"><h3>Left vs right</h3><ul class="mets">${lr.map(x=>`<li><span>${esc(x.lab)}<small>L ${esc(x.l)} · R ${esc(x.r)}</small></span><span class="chip ${x.flag?'err':'on'}">${x.flag?'Uneven':'Even'}</span></li>`).join('')}</ul></div>`:''}
+ ${str.length?`<div class="panel"><h3>Strength</h3><ul class="mets">${str.map(r=>{const a=asym(r);return`<li><span>${esc(r.n)}<small>L ${esc(r.l)} · R ${esc(r.r)} · target ≤ 10% difference</small></span><span class="chip ${a>15?'err':a>10?'bord':'on'}">${r0(a)}%</span></li>`}).join('')}</ul></div>`:''}</div>
+ <h2>Movement tests</h2>${legend}<div class="cards" style="margin-top:10px">${done.map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="tools"><span class="view">${t.view}</span>${hasRed(s.tests[t.k])?'<span class="chip err">Re-record</span>':`<span class="tscore">${testScore(t.k,s.tests[t.k])??'–'}/100</span>`}</span></div><canvas class="fig"></canvas><div class="mx"></div></section>`).join('')||'<p class="note">No tests recorded yet.</p>'}</div>
+ <h2 style="margin-top:22px">How it was measured</h2><p class="note">iPad video, ${trackMode==='auto'?'MediaPipe Pose (full model) on the device':'joints placed by hand'}; 2D angles from the camera's view; cm from the patient's height (${s.profile.height?esc(s.profile.height)+' in':'not entered, so no cm values'}). Screening estimates, not goniometer measurements.</p>
+ <ul class="note">${done.map(t=>{const d=s.tests[t.k];return`<li>${esc(t.name)} (${t.view}): ${d.track!=null&&trackMode==='auto'?`tracked ${d.track}% of ${d.n} frames`:'manual points'}${(d.warn||[]).length?' · '+d.warn.map(w=>esc(w.title)).join('; '):''}</li>`}).join('')}</ul>`;
+ for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('canvas'),k,s.tests[k]);card.querySelector('.mx').innerHTML=hasRed(s.tests[k])?'<p class="note">Setup problem: re-record this test.</p>':metsHTML(k,s.tests[k],false)}}
 const patients=()=>[...new Set(sessions.map(s=>s.patient).filter(Boolean))].sort();
 const ofPt=p=>sessions.filter(s=>s.patient===p).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
-let cmp={p:null,a:null,b:null};
-function chg(before,after,better){if(!isFinite(before)||!isFinite(after))return'';const d=after-before;if(Math.abs(d)<.5)return'<span class="note">no change</span>';const good=better==='high'?d>0:d<0;return`<span class="${good?'up':'dn'}">${good?'Better':'Worse'} ${r0(Math.abs(d))}</span>`}
-async function renderCompare(){const ps=patients();if(!cmp.p||!ps.includes(cmp.p))cmp.p=cur.patient&&ps.includes(cur.patient)?cur.patient:ps[0];const list=cmp.p?ofPt(cmp.p):[];
-  if(!list.find(s=>s.id===cmp.a))cmp.a=list[0]?.id;if(!list.find(s=>s.id===cmp.b))cmp.b=list[list.length-1]?.id;
-  const A=list.find(s=>s.id===cmp.a),B=list.find(s=>s.id===cmp.b);const opt=s=>`<option value="${esc(s.id)}">${esc(s.date)} · ${esc(s.visit)}</option>`;
-  let rows='';if(A&&B){const num=(x,y,l,better,u='')=>{if(x===''||y===''||x==null||y==null)return'';return`<tr><td>${l}</td><td class="n">${esc(x)}${u}</td><td class="n">${esc(y)}${u}</td><td class="n">${chg(+x,+y,better)}</td></tr>`};
-    rows+=num(A.nprs,B.nprs,'Pain (0–10)','low');if(A.om===B.om)rows+=num(A.oms,B.oms,esc(A.om),A.om==='LEFS'?'high':'low');
-    for(const r of B.psfs){const o=A.psfs.find(x=>x.a&&x.a===r.a);if(o)rows+=num(o.s,r.s,'PSFS: '+esc(r.a),'high')}
-    for(const r of B.str){const o=A.str.find(x=>x.n===r.n);if(o&&asym(o)!==null&&asym(r)!==null)rows+=num(r0(asym(o)),r0(asym(r)),esc(r.n)+' L/R difference','low','%')}
-    for(const t of TESTS){const da=A.tests[t.k],db=B.tests[t.k];if(!da||!db)continue;const ma=metsOf(t.k,da.pts),mb=metsOf(t.k,db.pts);
-      mb.forEach((m,i)=>{if(m.ref==='info')return;const o=ma[i];rows+=`<tr><td>${esc(t.name)} (${t.view}): ${esc(m.label)}</td><td class="n">${esc(o.txt)}</td><td class="n">${esc(m.txt)}</td><td class="n">${chg(o.val,m.val,m.better)}</td></tr>`})}}
-  $('#app').innerHTML=ps.length?`<div class="panel" style="margin-bottom:18px"><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))"><div><label for="c-p">Patient</label><select id="c-p">${ps.map(p=>`<option ${p===cmp.p?'selected':''}>${esc(p)}</option>`).join('')}</select></div><div><label for="c-a">Before</label><select id="c-a">${list.map(opt).join('')}</select></div><div><label for="c-b">After</label><select id="c-b">${list.map(opt).join('')}</select></div></div></div>
-   ${A&&B&&A!==B?`<h2>Progress</h2><div class="scroll" style="margin-bottom:22px"><table><thead><tr><th>Measure</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No matching measures in both sessions.</td></tr>'}</tbody></table></div>
-   <div class="cards">${TESTS.filter(t=>A.tests[t.k]&&B.tests[t.k]).map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="view">${t.view} view</span></div><div class="pair"><div><canvas class="fig" data-s="a"></canvas><p>Before · ${esc(A.date)}</p></div><div><canvas class="fig" data-s="b"></canvas><p>After · ${esc(B.date)}</p></div></div></section>`).join('')}</div>`
-   :'<p class="note">This patient needs at least two sessions. Open the patient, tap "Re-exam this patient" on the Screen tab, and record the same tests.</p>'}`:'<p class="note">No saved patients yet. Enter a patient on the Screen tab and record a test.</p>';
-  if($('#c-a')){$('#c-a').value=cmp.a;$('#c-b').value=cmp.b}
-  for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('[data-s=a]'),k,A.tests[k]);await drawTest(card.querySelector('[data-s=b]'),k,B.tests[k])}}
-function renderPatients(){const ps=patients();$('#app').innerHTML=`<div class="tools" style="margin-bottom:16px"><button class="btn small" id="exp">Back up all sessions (.json)</button><label class="btn ghost small" style="margin:0;color:var(--acc)">Restore from backup<input type="file" accept="application/json,.json" hidden id="imp"></label></div><p class="note" id="expmsg">Sessions live only in this browser on this device. Back up weekly.</p>
-  ${ps.length?ps.map(p=>`<div class="panel" style="margin-bottom:12px"><h3>${esc(p)}</h3><ul class="mets">${ofPt(p).map(s=>`<li><span>${esc(s.date)} · ${esc(s.visit)}<small>${Object.keys(s.tests).length} tests · ${findings(s).length} findings</small></span><span class="tools"><button class="btn ghost small" data-open="${esc(s.id)}">Open</button><button class="btn danger small" data-del="${esc(s.id)}">Delete</button></span></li>`).join('')}</ul></div>`).join(''):'<p class="note">No saved patients yet.</p>'}`}
-function render(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));({screen:renderScreen,report:renderReport,compare:renderCompare,patients:renderPatients})[tab]()}
+let cmp={};
+function chg(b,a,better,mcid){if(!isFinite(b)||!isFinite(a))return'';const d=a-b;if(Math.abs(d)<.5)return'<span class="note">same</span>';const good=better==='high'?d>0:d<0;const big=mcid&&Math.abs(d)>=mcid;return`<span class="${good?'up':'dn'}">${good?(big?'Meaningful improvement':'Better'):(big?'Meaningfully worse':'Worse')} ${r1(Math.abs(d))}</span>`}
+async function renderProgress(){const ps=patients();if(!cmp.p||!ps.includes(cmp.p))cmp.p=cur.patient&&ps.includes(cur.patient)?cur.patient:ps[0];const list=cmp.p?ofPt(cmp.p):[];
+ if(!list.find(s=>s.id===cmp.a))cmp.a=list[0]?.id;if(!list.find(s=>s.id===cmp.b))cmp.b=list.at(-1)?.id;const A=list.find(s=>s.id===cmp.a),B=list.find(s=>s.id===cmp.b);
+ const opt=s=>`<option value="${esc(s.id)}">${esc(s.date)} · ${esc(s.visit)}</option>`;let rows='';
+ if(A&&B&&A!==B){const num=(x,y,l,better,mcid,u='')=>x===''||y===''||x==null||y==null?'':`<tr><td>${l}</td><td class="n">${esc(x)}${u}</td><td class="n">${esc(y)}${u}</td><td class="n">${chg(+x,+y,better,mcid)}</td></tr>`;
+  rows+=num(A.nprs.cur,B.nprs.cur,'Pain now (0–10)','low',MCID.NPRS);
+  for(const k of Object.keys(QUEST)){const ra=A.q[k]?scoreQ(k,A.q[k]):null,rb=B.q[k]?scoreQ(k,B.q[k]):null;if(ra&&rb&&!ra.err&&!rb.err)rows+=`<tr><td>${k}</td><td class="n">${esc(ra.txt)}</td><td class="n">${esc(rb.txt)}</td><td class="n">${chg(ra.score,rb.score,QUEST[k].better,MCID[k])}</td></tr>`}
+  rows+=num(psfsAvg(A),psfsAvg(B),'PSFS average','high',MCID.PSFS);
+  for(const r of B.str){const o=A.str.find(x=>x.n===r.n);if(o&&asym(o)!==null&&asym(r)!==null)rows+=num(r0(asym(o)),r0(asym(r)),esc(r.n)+' L/R difference','low',0,'%')}
+  for(const t of TESTS){const da=A.tests[t.k],db=B.tests[t.k];if(!da||!db||hasRed(da)||hasRed(db))continue;const sa=testScore(t.k,da),sb=testScore(t.k,db);if(sa!=null&&sb!=null)rows+=`<tr><td><b>${esc(t.name)} (${t.view}) score</b></td><td class="n">${sa}</td><td class="n">${sb}</td><td class="n">${chg(sa,sb,'high')}</td></tr>`;
+   const ma=metsOf(t.k,da);metsOf(t.k,db).forEach(m=>{if(m.dir==='info')return;const o=ma.find(x=>x.id===m.id);if(!o)return;rows+=`<tr><td>&nbsp;&nbsp;${esc(m.label)}</td><td class="n"><span class="${rate(o,da)}">${esc(o.txt)}</span></td><td class="n"><span class="${rate(m,db)}">${esc(m.txt)}</span></td><td class="n">${chg(o.val,m.val,m.dir)}</td></tr>`})}}
+ $('#app').innerHTML=ps.length?`<div class="panel"><div class="cols"><div><label for="c-p">Patient</label><select id="c-p">${ps.map(p=>`<option ${p===cmp.p?'selected':''}>${esc(p)}</option>`).join('')}</select></div><div><label for="c-a">Before</label><select id="c-a">${list.map(opt).join('')}</select></div><div><label for="c-b">After</label><select id="c-b">${list.map(opt).join('')}</select></div></div></div>
+  ${A&&B&&A!==B?`<h2>Progress</h2><div class="scroll" style="margin-bottom:22px"><table><thead><tr><th>Measure</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No matching measures in both sessions.</td></tr>'}</tbody></table></div>
+  <div class="cards">${TESTS.filter(t=>A.tests[t.k]&&B.tests[t.k]).map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="view">${t.view}</span></div><div class="pair"><div><canvas class="fig" data-s="a"></canvas><p>Before · ${esc(A.date)}</p></div><div><canvas class="fig" data-s="b"></canvas><p>After · ${esc(B.date)}</p></div></div></section>`).join('')}</div>`
+  :'<p class="note">This patient needs two sessions. On the Intake tab, tap "Start re-exam for this patient" and record the same tests.</p>'}`:'<p class="note">No saved patients yet.</p>';
+ if($('#c-a')){$('#c-a').value=cmp.a;$('#c-b').value=cmp.b}
+ for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('[data-s=a]'),k,A.tests[k]);await drawTest(card.querySelector('[data-s=b]'),k,B.tests[k])}}
+function renderPatients(){const ps=patients();$('#app').innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="btn small" id="exp">Back up all sessions (.json)</button><label class="btn ghost small" style="margin:0">Restore from backup<input type="file" accept="application/json,.json" hidden id="imp"></label></div><p class="note" id="expmsg">Sessions live only in this browser on this iPad. Back up weekly; the file also imports into pi-notes later.</p>
+ ${ps.length?ps.map(p=>`<div class="panel"><h3>${esc(p)}</h3><ul class="mets">${ofPt(p).map(s=>`<li><span>${esc(s.date)} · ${esc(s.visit)}<small>${Object.keys(s.tests).length} tests · ${findings(s).filter(x=>x.r==='err').length} findings</small></span><span class="tools"><button class="btn ghost small" data-open="${esc(s.id)}">Open</button><button class="btn danger small" data-del="${esc(s.id)}">Delete</button></span></li>`).join('')}</ul></div>`).join(''):'<p class="note">No saved patients yet.</p>'}`}
+const VIEWS={intake:renderIntake,quest:renderQuest,screen:renderScreen,report:renderReport,progress:renderProgress,patients:renderPatients};
+function render(){header();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));VIEWS[tab]()}
 
-/* ---------- events ---------- */
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render()}};
+/* ================= PDF ================= */
+async function makePDF(){const J=window.jspdf?.jsPDF;if(!J)throw new Error('PDF library did not load');const s=cur;const doc=new J({unit:'mm',format:'letter'});const PW=215.9,PH=279.4,mg=16;let y=mg;
+ const line=(txt,size=11,bold=false,color=[18,18,18])=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);const ls=doc.splitTextToSize(String(txt),PW-mg*2);for(const l of ls){if(y>PH-mg){doc.addPage();y=mg}doc.text(l,mg,y);y+=size*.45}y+=1.5};
+ const RGB={on:[11,138,126],bord:[168,111,0],err:[194,24,122],var:[120,128,134],info:[18,18,18]};
+ line('Movement screen report',20,true);line(`${s.patient} · ${s.visit} · ${s.date}`,11,false,[86,97,107]);y+=2;
+ line(verdict(s),11.5);y+=2;
+ const f=findings(s);if(f.length){line('Findings',14,true);for(const x of f)line(`• ${x.m.why} (${x.t.name}, ${x.t.view}: ${x.m.label} ${x.m.txt}, target ${x.m.ref})`,10.5,false,RGB[x.r])}
+ const lr=lrRows(s);if(lr.length){y+=2;line('Left vs right',14,true);for(const x of lr)line(`${x.lab}: L ${x.l} · R ${x.r} · ${x.flag?'uneven':'even'}`,10.5,false,x.flag?RGB.err:RGB.on)}
+ for(const t of TESTS){const d=s.tests[t.k];if(!d)continue;const cv=document.createElement('canvas');await drawTest(cv,t.k,d);const iw=62,ih=iw*d.h/d.w;if(y+Math.max(ih,30)>PH-mg){doc.addPage();y=mg}
+  doc.addImage(cv.toDataURL('image/jpeg',.8),'JPEG',mg,y,iw,ih);let ty=y+5;const tx=mg+iw+6;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(18,18,18);const sc=testScore(t.k,d);doc.text(`${t.name} (${t.view})${hasRed(d)?'  · re-record':sc!=null?`  · ${sc}/100`:''}`,tx,ty);ty+=7;
+  if(!hasRed(d))for(const m of metsOf(t.k,d)){const r=rate(m,d);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(18,18,18);doc.text(`${m.label}`,tx,ty);doc.setFont('helvetica','bold');doc.setTextColor(...RGB[r]);doc.text(`${m.txt}  (${RLAB[r]})`,tx,ty+4.2);doc.setFont('helvetica','normal');doc.setTextColor(86,97,107);doc.text(`target ${m.ref}`,tx,ty+8.2);ty+=12.5}
+  y=Math.max(y+ih,ty)+6}
+ if(y>PH-40){doc.addPage();y=mg}line('How it was measured',12,true);line(`iPad video analyzed on the device (${trackMode==='auto'?'MediaPipe Pose':'joints placed by hand'}). 2D angles from the camera view; cm estimated from height. Screening estimates for tracking change, not goniometer measurements.`,9.5,false,[86,97,107]);
+ return new Uint8Array(doc.output('arraybuffer'))}
+async function savePDF(){const msg=$('#pdfmsg');msg.textContent='Building PDF…';try{const data=await makePDF();const fn=`movement-screen-${(cur.patient||'patient').replace(/[^\w-]+/g,'_')}-${cur.date}.pdf`;await offerFile(fn,data,'application/pdf');msg.textContent='PDF ready: save it to Files, then AirDrop, text, email or print it.'}catch(e){msg.textContent='Could not build the PDF here: '+e.message}}
+async function offerFile(fn,data,type){let ok=false;try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename:fn,data});ok=true}}catch(e){if(e?.code==='declined'||e?.code==='dismissed')throw new Error('save cancelled')}
+ if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=fn;document.body.append(a);a.click();a.remove()}}
+
+/* ================= events ================= */
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render();window.scrollTo(0,0)}};
 const app=$('#app');
-app.addEventListener('input',e=>{const el=e.target;const map={'f-pt':'patient','f-dt':'date','f-np':'nprs','f-oms':'oms','f-nt':'notes'};
-  if(map[el.id]){cur[map[el.id]]=el.value;save();return}
-  if(el.dataset.ps){cur.psfs[+el.dataset.ps][el.dataset.f]=el.value;save();return}
-  if(el.dataset.st){cur.str[+el.dataset.st][el.dataset.f]=el.value;save();return}
-  if(el.type==='range'){const card=el.closest('.card'),k=card.dataset.k,L=live[k],f=L.frames[+el.value];L.i=+el.value;seek(L.v,f.t).then(async()=>{const cv=grab(L.v,L.W,L.H);cur.tests[k].img=cv.toDataURL('image/jpeg',.82);if(f.pts){cur.tests[k].pts=f.pts;cur.tests[k].auto=true}const ms=await drawTest(card.querySelector('canvas'),k,cur.tests[k],cv);card.querySelector('.mx').innerHTML=metsHTML(ms);save()})}});
+app.addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.b){setPath(cur,el.dataset.b,el.value);if(el.dataset.b==='patient'||el.dataset.b==='date'||el.dataset.b==='visit')header();if(el.dataset.b.startsWith('psfs'))$('#psfsScore').innerHTML=psfsTxt(cur);save();return}
+ if(el.dataset.x==='hold'){const card=el.closest('.card');cur.tests[card.dataset.k].extra.hold=el.value;refreshCard(card,card.dataset.k);save();return}
+ if(el.type==='range'){const card=el.closest('.card'),k=card.dataset.k,L=live[k],f=L.F[+el.value];L.i=+el.value;seek(L.v,f.t).then(()=>{const cv=grab(L.v,L.W,L.H);const d=cur.tests[k];d.img=cv.toDataURL('image/jpeg',.82);if(f.lm){d.pts=toPts(k,f.lm,L.W,L.H);d.auto=true}refreshCard(card,k,cv);save()})}});
 app.addEventListener('change',async e=>{const el=e.target;
-  if(el.id==='f-vt'){cur.visit=el.value;save()}if(el.id==='f-om'){cur.om=el.value;save()}
-  if(el.dataset.a==='file'&&el.files[0]){const card=el.closest('.card');let pr=card.querySelector('.prog');if(!pr){pr=document.createElement('p');pr.className='prog note';card.append(pr)}pr.textContent='Reading video…';await analyze(card.dataset.k,el.files[0],card)}
-  if(el.id==='c-p'){cmp={p:el.value};renderCompare()}if(el.id==='c-a'){cmp.a=el.value;renderCompare()}if(el.id==='c-b'){cmp.b=el.value;renderCompare()}
-  if(el.id==='imp'&&el.files[0]){try{const arr=JSON.parse(await el.files[0].text());let n=0;for(const s of arr)if(s&&s.id&&s.tests){await dbPut(s);n++}sessions=await dbAll();$('#expmsg').textContent=`Restored ${n} sessions.`;renderPatients()}catch(err){$('#expmsg').textContent='That file is not a movement-screen backup.'}}});
+ if(el.dataset.b&&el.tagName==='SELECT'){setPath(cur,el.dataset.b,el.value);header();save()}
+ if(el.dataset.reg){const k=el.dataset.reg;cur.regions=el.checked?[...new Set([...cur.regions,k])]:cur.regions.filter(x=>x!==k);save()}
+ if(el.dataset.q){const k=el.dataset.q;cur.q[k]=cur.q[k]||Array(QUEST[k].items.length).fill('');cur.q[k][+el.dataset.i]=el.value;$('#qs-'+k).innerHTML=qTxt(k,cur.q[k]);save()}
+ if(el.dataset.setup){cur.setup.items[el.dataset.setup]=el.checked;save();renderScreen()}
+ if(el.dataset.shoes){cur.setup.shoes=el.dataset.shoes;save();renderScreen()}
+ if(el.dataset.pend){pend[el.dataset.pend]=el.value}
+ if(el.dataset.x==='eyes'||el.dataset.x==='unsteady'){const card=el.closest('.card');const d=cur.tests[card.dataset.k];d.extra[el.dataset.x]=el.type==='checkbox'?el.checked:el.value;refreshCard(card,card.dataset.k);save()}
+ if(el.dataset.a==='file'&&el.files[0]){if(!cur.patient){toast('Enter the patient on the Intake tab first');return}const card=el.closest('.card');let pr=card.querySelector('.prog');if(!pr){pr=document.createElement('p');pr.className='prog note';card.append(pr)}pr.textContent='Reading video…';await analyze(card.dataset.k,el.files[0],card)}
+ if(el.id==='c-p'){cmp={p:el.value};renderProgress()}if(el.id==='c-a'){cmp.a=el.value;renderProgress()}if(el.id==='c-b'){cmp.b=el.value;renderProgress()}
+ if(el.id==='imp'&&el.files[0]){try{const raw=JSON.parse(await el.files[0].text());const arr=Array.isArray(raw)?raw:raw.sessions;let n=0;for(const s of arr||[])if(s&&s.id&&s.tests&&s.profile){await dbPut(s);n++}sessions=await dbAll();renderPatients();$('#expmsg').textContent=`Restored ${n} sessions.`}catch(err){$('#expmsg').textContent='That file is not a movement-screen backup.'}}});
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.card'),k=card?.dataset.k;
-  if(b.id==='addStr'){cur.str.push({n:'',l:'',r:''});save();renderScreen()}
-  if(b.id==='newS'){cur=newSession();sessions.push(cur);live={};renderScreen()}
-  if(b.id==='reS'){if(!cur.patient){toast('Enter the patient first');return}const p=cur;cur=newSession(p.patient);cur.visit='Re-exam';cur.om=p.om;cur.psfs=p.psfs.map(r=>({a:r.a,s:''}));cur.str=p.str.map(r=>({n:r.n,l:'',r:''}));live={};save();renderScreen()}
-  if(b.dataset.a==='edit'){const cv=card.querySelector('canvas');cv.classList.toggle('edit');b.textContent=cv.classList.contains('edit')?'Done editing':'Edit points'}
-  if(b.dataset.a==='swap'){const p=cur.tests[k].pts,o={};for(const key in p)o[key[0]==='l'?'r'+key.slice(1):'l'+key.slice(1)]=p[key];cur.tests[k].pts=o;save();renderScreen()}
-  if(b.dataset.a==='del'){if(b.dataset.c){delete cur.tests[k];delete live[k];save();renderScreen()}else{b.dataset.c=1;b.textContent='Tap again to remove'}}
-  if(b.dataset.open){cur=sessions.find(s=>s.id===b.dataset.open);live={};tab='screen';render()}
-  if(b.dataset.del){if(b.dataset.c){await dbDel(b.dataset.del);sessions=await dbAll();if(cur.id===b.dataset.del)cur=newSession();renderPatients()}else{b.dataset.c=1;b.textContent='Tap again to delete'}}
-  if(b.id==='exp'){const data=JSON.stringify(await dbAll());const fn=`movement-screen-backup-${today()}.json`;let ok=false;try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename:fn,data});ok=true}}catch(err){}
-    if(!ok){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;a.click();ok=true}catch(err){}}$('#expmsg').textContent=ok?'Backup file offered. Keep it somewhere private.':'Could not save the file here.'}});
+ if(b.dataset.go){tab=b.dataset.go;render();window.scrollTo(0,0);return}
+ if(b.id==='newS'){cur=newSession();live={};render();return}
+ if(b.id==='reS'){if(!cur.patient){toast('Enter the patient first');return}const p=cur;cur=newSession(p.patient);cur.visit='Re-exam';cur.profile={...p.profile};cur.regions=[...p.regions];cur.psfs=p.psfs.map(r=>({a:r.a,s:''}));cur.str=p.str.map(r=>({n:r.n,l:'',r:''}));live={};save();render();toast('Re-exam started');return}
+ if(b.id==='setupOk'){cur.setup.ok=true;save();renderScreen();return}
+ if(b.id==='setupEdit'){cur.setup.ok=false;renderScreen();return}
+ if(b.id==='addStr'){cur.str.push({n:'',l:'',r:''});save();renderScreen();return}
+ if(b.id==='pdf'){savePDF();return}
+ if(b.dataset.var){const d=cur.tests[k];d.variant=d.variant||{};d.variant[b.dataset.var]=!d.variant[b.dataset.var];refreshCard(card,k);save();return}
+ if(b.dataset.a==='edit'){const cv=card.querySelector('canvas');cv.classList.toggle('edit');b.textContent=cv.classList.contains('edit')?'Done editing':'Edit points';return}
+ if(b.dataset.a==='swap'){const p=cur.tests[k].pts,o={};for(const key in p)o[key==='nose'?key:key[0]==='l'?'r'+key.slice(1):'l'+key.slice(1)]=p[key];cur.tests[k].pts=o;save();refreshCard(card,k);return}
+ if(b.dataset.a==='keep'){cur.tests[k].keep=true;save();renderScreen();return}
+ if(b.dataset.a==='del'){if(b.dataset.c){delete cur.tests[k];delete live[k];save();renderScreen()}else{b.dataset.c=1;b.textContent='Tap again to remove'}return}
+ if(b.dataset.open){cur=sessions.find(s=>s.id===b.dataset.open);live={};tab='intake';render();return}
+ if(b.dataset.del){if(b.dataset.c){await dbDel(b.dataset.del);sessions=await dbAll();if(cur.id===b.dataset.del)cur=newSession();renderPatients()}else{b.dataset.c=1;b.textContent='Tap again to delete'}return}
+ if(b.id==='exp'){try{const data=new TextEncoder().encode(JSON.stringify({app:'achiromovement-movement-screen',format:1,exported:today(),sessions:await dbAll()}));await offerFile(`movement-screen-backup-${today()}.json`,data,'application/json');$('#expmsg').textContent='Backup file offered. Keep it somewhere private.'}catch(err){$('#expmsg').textContent='Could not save the file: '+err.message}}});
 
-/* ---------- sample data: shows how a before/after looks ---------- */
-function figure(k,pts,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#46535c');g.addColorStop(1,'#2b343a');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#232b30';x.fillRect(0,H*.94,W,H*.06);
-  x.lineCap='round';x.strokeStyle='#c9b8a6';x.lineWidth=W/18;for(const b of(TT[k].fr?FB:SB)){if(b[0].includes('Ear')||b[0]==='ear')continue;const a=pts[b[0]],z=pts[b[1]];x.beginPath();x.moveTo(a.x,a.y);x.lineTo(z.x,z.y);x.stroke()}
-  const hd=TT[k].fr?mid(pts.lEar,pts.rEar):pts.ear;x.fillStyle='#c9b8a6';x.beginPath();x.arc(hd.x,hd.y,W/16,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.font=`${W/22}px Inter,sans-serif`;x.fillText('Sample figure',W*.04,W*.08);return c.toDataURL('image/jpeg',.8)}
-function sample(){const W=360,H=480;const P=(k,mod)=>{const p=tplPts(k,W,H);mod(p);return{img:figure(k,p,W,H),w:W,h:H,pts:p,auto:true}};
-  const a=newSession('DEMO (sample)');a.date='2026-11-06';a.nprs='6';a.oms='34';a.psfs=[{a:'Run 3 miles',s:'3'},{a:'Lift kids',s:'5'},{a:'',s:''}];a.str=[{n:'Hip abduction',l:'14',r:'19'},{n:'Grip',l:'31',r:'33'}];
-  a.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.53;p.rKn.x=W*.45;p.lKn.y=p.rKn.y=H*.73}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.6;p.lKn.x=W*.52;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.62,y:H*.03}})};
-  const b=newSession('DEMO (sample)');b.date='2026-12-04';b.visit='Re-exam';b.nprs='2';b.oms='14';b.psfs=[{a:'Run 3 miles',s:'7'},{a:'Lift kids',s:'9'},{a:'',s:''}];b.str=[{n:'Hip abduction',l:'18',r:'19.5'},{n:'Grip',l:'32',r:'33'}];
-  b.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.565;p.rKn.x=W*.435;p.lKn.y=p.rKn.y=H*.74}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.585;p.lKn.x=W*.555;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.53,y:H*.02}})};
-  return[a,b]}
+/* ================= sample patient (made-up, shows a before/after) ================= */
+function figure(k,pts,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a5760');g.addColorStop(1,'#2b343a');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#20282d';x.fillRect(0,H*.94,W,H*.06);
+ x.lineCap='round';x.strokeStyle='#c9b8a6';x.lineWidth=W/18;for(const b of(TT[k].fr?BF:BS)){if(/ear/i.test(b[0]))continue;const a=pts[b[0]],z=pts[b[1]];x.beginPath();x.moveTo(a.x,a.y);x.lineTo(z.x,z.y);x.stroke()}
+ const hd=TT[k].fr?mid(pts.lEar,pts.rEar):pts.ear;x.fillStyle='#c9b8a6';x.beginPath();x.arc(hd.x,hd.y,W/15,0,7);x.fill();x.fillStyle='rgba(255,255,255,.65)';x.font=`${r0(W/22)}px Inter,sans-serif`;x.fillText('Sample figure',W*.04,W*.08);return c.toDataURL('image/jpeg',.8)}
+function sample(){const W=360,H=480;const P=(k,mod,extra={})=>{const p=tplPts(k,W,H);mod(p);return{img:figure(k,p,W,H),w:W,h:H,pts:p,auto:true,variant:{},extra,warn:[],track:100,n:40,fill:82,scale:66*2.54*.89/(H*.82)}};
+ const base=(date,visit)=>{const s=newSession('DEMO (sample)');s.date=date;s.visit=visit;s.profile={height:'66',goal:'Run a half marathon pain-free',activity:'Running',days:'4',equipment:'Bands, kettlebell',injuries:'Left knee pain when running downhill, 3 months'};s.regions=['LEFS'];s.setup={ok:true,items:{},shoes:'off'};return s};
+ const a=base('2026-11-06','Initial exam');a.nprs={cur:'6',best:'3',worst:'7'};a.q={LEFS:[2,2,1,2,2,3,2,1,1,2,2,3,3,2,2,2,1,2,2,3]};a.psfs[0]={a:'Run 3 miles',s:'3'};a.psfs[1]={a:'Stairs',s:'5'};a.str=[{n:'Hip abduction',l:'14',r:'19'},{n:'Grip',l:'31',r:'33'}];
+ a.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.53;p.rKn.x=W*.45;p.lKn.y=p.rKn.y=H*.73}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.6;p.lKn.x=W*.52;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8;p.lSh.x+=8;p.rSh.x+=8}),sls_r:P('sls_r',p=>{p.rHip.y=H*.57;p.lHip.y=H*.585;p.rKn.x=W*.445;p.rKn.y=H*.74;p.lKn.y=H*.68;p.lAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.62,y:H*.03}}),bal_l:P('bal_l',p=>{p.rKn.y=H*.66;p.rAn.y=H*.78},{hold:14,sway:5.8,eyes:'open'}),bal_r:P('bal_r',p=>{p.lKn.y=H*.66;p.lAn.y=H*.78},{hold:30,sway:2.6,eyes:'open'})};
+ const b=base('2026-12-04','Re-exam');b.nprs={cur:'2',best:'0',worst:'3'};b.q={LEFS:[3,3,3,3,3,4,3,3,2,3,3,4,4,3,3,3,3,3,3,4]};b.psfs[0]={a:'Run 3 miles',s:'7'};b.psfs[1]={a:'Stairs',s:'9'};b.str=[{n:'Hip abduction',l:'18',r:'19.5'},{n:'Grip',l:'32',r:'33'}];
+ b.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.565;p.rKn.x=W*.435;p.lKn.y=p.rKn.y=H*.74}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.585;p.lKn.x=W*.552;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8}),sls_r:P('sls_r',p=>{p.rHip.y=H*.57;p.lHip.y=H*.582;p.rKn.x=W*.445;p.rKn.y=H*.74;p.lKn.y=H*.68;p.lAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.54,y:H*.02}}),bal_l:P('bal_l',p=>{p.rKn.y=H*.66;p.rAn.y=H*.78},{hold:30,sway:3.1,eyes:'open'}),bal_r:P('bal_r',p=>{p.lKn.y=H*.66;p.lAn.y=H*.78},{hold:30,sway:2.4,eyes:'open'})};
+ return[a,b]}
 
 async function start(){idb=await openDB();sessions=await dbAll();
-  if(!sessions.length){let seeded=false;try{seeded=localStorage.getItem('ams-seeded')}catch(e){}if(!seeded){for(const s of sample())await dbPut(s);try{localStorage.setItem('ams-seeded','1')}catch(e){}sessions=await dbAll()}}
-  cur=newSession();sessions.push(cur);render();initTracker().then(()=>{if(tab==='screen')renderScreen()})}
+ if(!sessions.length){let seeded=null;try{seeded=localStorage.getItem('ams-seeded')}catch(e){}if(!seeded){for(const s of sample())await dbPut(s);try{localStorage.setItem('ams-seeded','1')}catch(e){}sessions=await dbAll()}}
+ cur=newSession();render();initTracker().then(()=>{if(tab==='screen')renderScreen()})}
 start();
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
