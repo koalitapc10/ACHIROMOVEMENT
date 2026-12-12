@@ -173,6 +173,14 @@ Normal values are commonly used references (AAOS and AMA Guides; spine by dual i
 
 ---
 
+## Relationship to pi-notes (decided: separate for now)
+- Built and tested as its own app first, with **made-up patients only** until the practice opens (same rule as pi-notes).
+- Designed so a later merge is easy:
+  - The same scoring and change thresholds as `pi_notes/outcomes/scoring.py` (NDI 7.5 points on the percent scale, ODI 10, NPRS 2, PSFS 2; LEFS 9 and QuickDASH added here)
+  - Questionnaires stored as **item scores only** (no copyrighted wording), the same as pi-notes
+  - Each session exportable as a structured JSON file that pi-notes can import later (via USB, matching its offline rule)
+- When merged later: analysis moves to the offline computer, and results flow into the SOAP Objective section and the PIP re-exam check.
+
 ## Build phases
 | Phase | What | Result |
 |---|---|---|
