@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Movement screen</title>
 <meta name="claude:search" content="A clinic exam tool for an iPad. Enter intake and questionnaire scores, record short videos of posture, squats, lunges, step-downs, overhead reach and single-leg balance, and the page marks the joints, measures angles, rates each check teal, amber or magenta, warns about camera setup problems, and builds a patient PDF report with before-and-after progress. Like a video-analysis exam app.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -75,6 +76,15 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:currentColor}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;z-index:5}
+canvas.tl{width:100%;height:64px;border-radius:6px;display:block;cursor:pointer;background:#1b2329;touch-action:manipulation}
+.rchip{border:2px solid currentColor;background:none;border-radius:999px;padding:3px 11px;font:700 13px Inter,sans-serif;min-height:36px;cursor:pointer;font-variant-numeric:tabular-nums}
+.rchip[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
+details>summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}
+table.rt{font-size:13px}table.rt th{font-size:12px;color:var(--mut);font-weight:600}
+.player{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:10;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px}
+.pbox{background:var(--bg);border-radius:12px;padding:14px;width:min(100%,820px);max-height:100%;overflow:auto;display:grid;gap:10px}
+.stage{position:relative;margin:0 auto;width:100%;background:#1b2329;border-radius:6px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}.stage video{object-fit:fill}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.r3{grid-template-columns:minmax(0,1fr) 58px 58px}}
 </style>
 
@@ -194,16 +204,72 @@ const RATE_PTS={on:100,bord:50,err:0};
 function metsOf(k,d){try{return TT[k].m(d.pts,d)}catch(e){return[]}}
 function rate(m,d){if(d.variant&&d.variant[m.id])return'var';if(m.dir==='info')return'info';if(m.dir==='low')return m.val<=m.ok?'on':m.val<=m.bad?'bord':'err';return m.val>=m.ok?'on':m.val>=m.bad?'bord':'err'}
 const RLAB={on:'On target',bord:'Borderline',err:'Error',var:'Variant',info:'Reference'};
-function testScore(k,d){const r=metsOf(k,d).map(m=>rate(m,d)).filter(x=>x in RATE_PTS);if(!r.length)return null;return r0(r.reduce((a,x)=>a+RATE_PTS[x],0)/r.length)}
+function scoreOf(k,d,p){const r=metsOf(k,{...d,pts:p}).map(m=>rate(m,d)).filter(x=>x in RATE_PTS);if(!r.length)return null;return r0(r.reduce((a,x)=>a+RATE_PTS[x],0)/r.length)}
+function testScore(k,d){if(d.reps?.length){const s=d.reps.map(r=>scoreOf(k,d,r.pts)).filter(x=>x!=null);return s.length?r0(s.reduce((a,b)=>a+b,0)/s.length):null}return scoreOf(k,d,d.pts)}
+
+/* ================= Phase 2: reps, tempo, fatigue, double-check of extreme readings ================= */
+const r2=n=>Math.round(n*100)/100;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const REPT=k=>TT[k].pick!=='mid';
+const scCls=sc=>sc>=80?'on':sc>=50?'bord':'err';
+const pct=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]:0};
+// one number per frame that grows as the patient goes deeper into the rep
+function sigOf(k,p){if(!p)return null;const t=TT[k];try{if(t.pick==='low')return(p.lHip.y+p.rHip.y)/2;if(t.pick==='knee')return 180-ang(p.hip,p.kn,p.an);if(t.pick==='reach')return ang(p.hip,p.sh,p.wr)}catch(e){}return null}
+function bodyPx(k,d){let m=0;for(const f of d.frames||[]){const p=f.p;if(!p)continue;const an=TT[k].fr?(p.lAn.y+p.rAn.y)/2:p.an.y;m=Math.max(m,an-p.nose.y)}return m||d.h*.8}
+function findReps(k,d){const F=d.frames||[];const ok=F.map((f,i)=>({i,t:f.t,s:sigOf(k,f.p)})).filter(x=>x.s!=null);if(ok.length<6)return[];
+ const sm=ok.map((x,j)=>{const w=ok.slice(Math.max(0,j-1),j+2);return w.reduce((a,y)=>a+y.s,0)/w.length});
+ const base=pct(sm,.05),A=pct(sm,.95)-base,pk=TT[k].pick;const minA=pk==='low'?bodyPx(k,d)*.05:pk==='knee'?25:40;if(A<minA)return[];
+ const lo=base+.2*A,hi=base+.6*A,R=[];let j=0;
+ while(j<sm.length){if(sm[j]<hi){j++;continue}let a=j;while(a>0&&sm[a-1]>lo)a--;a=Math.max(0,a-1);let b=j,bot=j;while(b<sm.length-1&&sm[b]>lo){b++;if(sm[b]>sm[bot])bot=b}
+  // tempo from speed: moving = faster than 15% of this rep's top speed; pause = slow near the bottom
+  const vel=q=>{const i0=Math.max(a,q-1),i1=Math.min(b,q+1);return(sm[i1]-sm[i0])/((ok[i1].t-ok[i0].t)||1)};let top=0;for(let q=a;q<=b;q++)top=Math.max(top,Math.abs(vel(q)));const vt=.15*top;
+  let p0=bot,p1=bot;while(p0>a&&Math.abs(vel(p0-1))<vt)p0--;while(p1<b&&Math.abs(vel(p1+1))<vt)p1++;let s0=p0;while(s0>a&&vel(s0-1)>=vt)s0--;let e1=p1;while(e1<b&&-vel(e1+1)>=vt)e1++;
+  const dt=(ok[Math.min(b,a+1)].t-ok[a].t)||.125;
+  R.push({t0:ok[a].t,t:ok[bot].t,t1:ok[b].t,f:ok[bot].i,down:r1(ok[p0].t-ok[s0].t+dt),pause:r1(Math.max(0,ok[p1].t-ok[p0].t)),up:r1(ok[e1].t-ok[p1].t+dt),done:sm[b]<=lo});j=b+1}
+ return R.slice(0,8)}
+const rated=(k,d,p)=>metsOf(k,{...d,pts:p}).filter(m=>m.dir!=='info');
+const ABS={fl:35,fr:35,fppa:35,drop:20,pel:20,trunk:35,shift:60,lean:45,arch:35,head:20,sh:15};
+// an extreme reading on one frame is checked against the frames around it before it is reported
+function sanity(k,d,fi){const F=d.frames||[];if(!F[fi]?.p)return{fi};const nb=[];for(let s=1;s<=3&&nb.length<4;s++)for(const j of[fi-s,fi+s])if(F[j]?.p)nb.push(j);if(nb.length<2)return{fi};
+ const mv=rated(k,d,F[fi].p),nv=nb.map(j=>rated(k,d,F[j].p));const bad=[];
+ mv.forEach((m,mi)=>{const vals=nv.map(x=>x[mi]?.val).filter(v=>v!=null);if(!vals.length)return;const md=median(vals);const lim=Math.max(6,Math.abs(m.bad-m.ok)*1.5);if(Math.abs(m.val-md)>lim||(ABS[m.id]&&Math.abs(m.val)>ABS[m.id]&&Math.abs(md)<=ABS[m.id]))bad.push(m)});
+ if(!bad.length)return{fi};
+ const meds=mv.map((m,mi)=>median(nv.map(x=>x[mi]?.val??0)));let best=nb[0],bs=1e9;
+ nb.forEach((j,q)=>{const s=nv[q].reduce((a,m,mi)=>a+Math.abs(m.val-meds[mi])/Math.max(1,Math.abs(m.bad-m.ok)),0);if(s<bs){bs=s;best=j}});
+ const g=rated(k,d,F[best].p).find(x=>x.id===bad[0].id);
+ return{fi:best,fix:`${bad[0].label} read ${bad[0].txt} on one frame (tracking glitch); the frames around it agree on ${g?g.txt:'a normal value'}. The neighbouring frame was used.`}}
+// does form break down from the first rep to the last?
+function fatigue(k,d){const R=d.reps||[];if(R.length<2)return[];const a=R[0],z=R.at(-1),out=[];const ma=rated(k,d,a.pts);
+ for(const m of rated(k,d,z.pts)){if(d.variant?.[m.id])continue;const o=ma.find(x=>x.id===m.id);if(!o)continue;const worse=m.dir==='low'?m.val-o.val:o.val-m.val;if(worse>=Math.max(3,Math.abs(m.bad-m.ok))&&rate(m,d)!=='on')out.push({id:m.id,txt:`${m.label}: rep 1 ${o.txt} → rep ${R.length} ${m.txt}`})}
+ const ta=a.t1-a.t0,tz=z.t1-z.t0;if(z.done&&tz>ta*1.4&&tz-ta>.5)out.push({id:'tempo',txt:`Slows down: rep 1 took ${r1(ta)} s, rep ${R.length} took ${r1(tz)} s`});
+ return out}
+// lowest score; ties go to the rep furthest past the targets
+const badness=(k,d,p)=>rated(k,d,p).reduce((a,m)=>d.variant?.[m.id]?a:a+Math.max(0,m.dir==='low'?m.val-m.ok:m.ok-m.val)/Math.max(1,Math.abs(m.bad-m.ok)),0);
+const worstRep=(k,d)=>{const R=d.reps||[];let w=0;const key=r=>[scoreOf(k,d,r.pts)??101,-badness(k,d,r.pts)];R.forEach((r,i)=>{const a=key(r),b=key(R[w]);if(a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]))w=i});return w};
+function repTable(k,d){const R=d.reps||[];if(!R.length)return'';const hd=rated(k,d,R[0].pts);
+ return`<div class="scroll"><table class="rt"><thead><tr><th>Rep</th><th>Down · pause · up</th>${hd.map(m=>`<th>${esc(m.label)}</th>`).join('')}<th>Score</th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${i+1}${r.fix?' *':''}</td><td class="n">${r.down} · ${r.pause} · ${r.up} s${r.done?'':' (cut off)'}</td>${rated(k,d,r.pts).map(m=>`<td class="n"><span class="${rate(m,d)}">${esc(m.txt)}</span></td>`).join('')}<td class="n"><b>${scoreOf(k,d,r.pts)??'–'}</b></td></tr>`).join('')}</tbody></table></div>${R.some(r=>r.fix)?'<p class="note" style="margin:4px 0 0">* double-checked against neighbouring frames</p>':''}`}
+function repInfoHTML(k,d,editable=true){const R=d.reps||[];if(!R.length)return d.fix?`<p class="note" style="margin:0">Double-checked: ${esc(d.fix)}</p>`:'';const s=d.sel,r=R[s],w=worstRep(k,d),fat=fatigue(k,d);const fast=median(R.map(x=>x.down))<.8;
+ return`${editable?`<div class="tools">${R.map((x,i)=>{const sc=scoreOf(k,d,x.pts);return`<button class="rchip ${scCls(sc)}" aria-pressed="${i===s}" data-rep="${i}">Rep ${i+1} · ${sc}</button>`}).join('')}</div>`:''}
+ <p class="note" style="margin:0">${editable?(r?`Showing rep ${s+1}${s===w&&R.length>1?' (worst rep)':''}. Tempo: ${r.down} s down · ${r.pause} s pause · ${r.up} s up. `:'Showing a frame you picked, not a rep bottom. '):`Picture shows rep ${(s??w)+1}${(s??w)===w&&R.length>1?' (worst rep)':''}. `}${R.length} rep${R.length>1?'s':''} found; score is the average.${fast?' Lowering is fast (under 1 s): cue a slower 2–3 s descent.':''}</p>
+ ${fat.map(f=>`<div class="warn"><b>Breaks down across the set</b>${esc(f.txt)}</div>`).join('')}
+ ${R.map((x,i)=>x.fix?`<p class="note" style="margin:0">Rep ${i+1} double-checked: ${esc(x.fix)}</p>`:'').join('')}
+ ${editable?`<details><summary>Rep-by-rep table</summary>${repTable(k,d)}</details>`:repTable(k,d)}`}
 
 /* ================= storage (IndexedDB on this iPad) ================= */
 let idb=null;const mem=new Map();
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('amscreen',2);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('s'))r.result.createObjectStore('s',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('amscreen',3);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('s'))db.createObjectStore('s',{keyPath:'id'});if(!db.objectStoreNames.contains('v'))db.createObjectStore('v')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 const st=m=>idb.transaction('s',m).objectStore('s');
 const rq=r=>new Promise(res=>{r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});
 async function dbAll(){if(!idb)return[...mem.values()];return(await rq(st('readonly').getAll()))||[]}
 async function dbPut(s){mem.set(s.id,s);if(idb)await rq(st('readwrite').put(s))}
-async function dbDel(id){mem.delete(id);if(idb)await rq(st('readwrite').delete(id))}
+async function dbDel(id){mem.delete(id);if(idb)await rq(st('readwrite').delete(id));for(const key of await vidKeys())if(key.startsWith(id+':'))await vidDel(key)}
+// patient videos, kept on this iPad so the overlay can be replayed at the re-exam
+const vmem=new Map();const vs=m=>idb.transaction('v',m).objectStore('v');
+async function vidPut(key,blob){if(!idb){vmem.set(key,blob);return true}return new Promise(res=>{try{const tx=idb.transaction('v','readwrite');tx.objectStore('v').put(blob,key);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}})}
+async function vidGet(key){if(vmem.has(key))return vmem.get(key);if(!idb)return null;try{return await rq(vs('readonly').get(key))}catch(e){return null}}
+async function vidDel(key){vmem.delete(key);if(idb)try{await rq(vs('readwrite').delete(key))}catch(e){}}
+async function vidKeys(){const k=[...vmem.keys()];if(idb)try{k.push(...((await rq(vs('readonly').getAllKeys()))||[]))}catch(e){}return k}
+async function vidStats(){const out={};for(const key of await vidKeys()){const b=await vidGet(key);const sid=String(key).split(':')[0];out[sid]=out[sid]||{n:0,mb:0};out[sid].n++;out[sid].mb+=(b?.size||0)/1048576}return out}
 
 /* ================= state ================= */
 let sessions=[],cur=null,tab='intake',live={},tracker=null,trackMode='loading',pend={};
@@ -220,17 +286,41 @@ function getPath(o,path){return path.split('.').reduce((t,k)=>t?.[k],o)}
 const imgCache=new Map();
 function loadImg(src){if(imgCache.has(src))return imgCache.get(src);const p=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});imgCache.set(src,p);return p}
 const COL={on:'#16c2b0',bord:'#f0b429',err:'#ff3fa4',var:'#aab4bb',info:'#16c2b0'};
-async function drawTest(cv,k,d,imgEl){const t=TT[k];const img=imgEl||await loadImg(d.img);cv.width=d.w;cv.height=d.h;const c=cv.getContext('2d');if(img)c.drawImage(img,0,0,d.w,d.h);
- const p=d.pts,ms=metsOf(k,d),boneR={};const sev={on:0,info:0,var:0,bord:1,err:2};
+async function drawTest(cv,k,d,imgEl){const img=imgEl||await loadImg(d.img);cv.width=d.w;cv.height=d.h;const c=cv.getContext('2d');if(img)c.drawImage(img,0,0,d.w,d.h);return drawSkel(c,k,d,d.pts)}
+// white "ghost": where the joint should be, drawn on the patient's own proportions
+function ghost(c,k,d,ms,lw){const p=d.pts,t=TT[k];c.save();c.setLineDash([lw*2,lw*1.6]);c.lineWidth=lw/1.4;c.strokeStyle='rgba(255,255,255,.9)';
+ const L=(a,b)=>{c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()};const O=q=>{c.save();c.setLineDash([]);c.lineWidth=lw/1.2;c.beginPath();c.arc(q.x,q.y,lw*1.8,0,7);c.stroke();c.restore()};
+ try{for(const m of ms){if(d.variant?.[m.id])continue;
+  if(['fl','fr','fppa'].includes(m.id)){const h=p[m.bones[0][0]],kn=p[m.bones[0][1]],a=p[m.bones[1][1]];L(h,a);O({x:lineX(h,kn,a),y:kn.y})}
+  else if(m.id==='drop'){const s=k.endsWith('_l')?'l':'r',o=s==='l'?'r':'l';const sh=p[s+'Hip'],oh=p[o+'Hip'];L(sh,{x:oh.x+(oh.x-sh.x)*.3,y:sh.y});O({x:oh.x,y:sh.y})}
+  else if(['pel','sh','head'].includes(m.id)&&t.fr){const[a,b]=m.bones[0].map(n=>p[n]);const y=Math.min(a.y,b.y),e=(b.x-a.x)*.25;L({x:a.x-e,y},{x:b.x+e,y})}
+  else if(m.id==='trunk'&&t.fr){const mh=mid(p.lHip,p.rHip),s=mid(p.lSh,p.rSh);L(mh,{x:mh.x,y:s.y-(mh.y-s.y)*.15});O({x:mh.x,y:s.y})}
+  else if(['trunk','arch'].includes(m.id)){L(p.hip,{x:p.hip.x,y:p.sh.y-(p.hip.y-p.sh.y)*.15});O({x:p.hip.x,y:p.sh.y})}
+  else if(m.id==='flex'){const len=dist(p.sh,p.wr);L(p.sh,{x:p.sh.x,y:p.sh.y-len});O({x:p.sh.x,y:p.sh.y-len})}}
+ if(!t.fr){c.globalAlpha=.6;L({x:p.an.x,y:0},{x:p.an.x,y:d.h})}}catch(e){}
+ c.restore()}
+// the joint traced through the movement in the player
+function trailKeys(k){const t=TT[k];if(t.pick==='mid')return[];if(k==='sq_f')return['lKn','rKn'];if(t.fr)return[(k.endsWith('_l')?'l':'r')+'Kn'];return[t.pick==='reach'?'wr':'hip']}
+function drawSkel(c,k,d,p,trail){const t=TT[k];d={...d,pts:p};const ms=metsOf(k,d),boneR={};const sev={on:0,info:0,var:0,bord:1,err:2};
  ms.forEach(m=>{const r=rate(m,d);m.bones.forEach(b=>{const key=b.join();if(!(key in boneR)||sev[r]>sev[boneR[key]])boneR[key]=r})});
  const lw=Math.max(3,d.w/150);
- c.setLineDash([lw*2,lw*1.6]);c.lineWidth=lw/1.4;c.strokeStyle='rgba(255,255,255,.85)';
- for(const m of ms)if(/^f/.test(m.id)&&m.bones.length===2){const h=p[m.bones[0][0]],a=p[m.bones[1][1]];c.beginPath();c.moveTo(h.x,h.y);c.lineTo(a.x,a.y);c.stroke()}
- if(!t.fr){c.beginPath();c.moveTo(p.an.x,0);c.lineTo(p.an.x,d.h);c.stroke()}
- c.setLineDash([]);
+ ghost(c,k,d,ms,lw);
+ if(trail)for(const tr of trail){if(tr.length<2)continue;c.save();c.lineCap=c.lineJoin='round';c.lineWidth=lw/1.6;c.strokeStyle='rgba(255,255,255,.75)';c.beginPath();tr.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.stroke();c.restore()}
  for(const b of(t.fr?BF:BS)){const a=p[b[0]],z=p[b[1]];if(!a||!z)continue;c.lineCap='round';c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=lw+3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(z.x,z.y);c.stroke();c.strokeStyle=COL[boneR[b.join()]||'on'];c.lineWidth=lw;c.stroke()}
  for(const key of(t.fr?RF:RS)){if(key==='nose')continue;const q=p[key];if(!q)continue;c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,lw*1.3,0,7);c.fill();c.strokeStyle='#111';c.lineWidth=lw/2;c.stroke()}
  return ms}
+// movement curve with a score stamp per rep; dips are reps
+function drawTimeline(cv,k,d,tNow){const F=d.frames||[];const P=F.map(f=>({t:f.t,s:sigOf(k,f.p)})).filter(x=>x.s!=null);const dpr=2;const Wc=Math.max(200,cv.clientWidth||600)*dpr,Hc=64*dpr;cv.width=Wc;cv.height=Hc;const c=cv.getContext('2d');c.fillStyle='#1b2329';c.fillRect(0,0,Wc,Hc);if(P.length<2)return;
+ const dur=d.dur||F.at(-1).t,pad=14*dpr;const X=t=>pad+t/dur*(Wc-2*pad);cv._m={dur,pad,dpr,Wc};const lo=Math.min(...P.map(q=>q.s)),hi=Math.max(...P.map(q=>q.s));const Y=s=>6*dpr+(s-lo)/((hi-lo)||1)*(Hc-34*dpr);
+ (d.reps||[]).forEach((r,i)=>{c.fillStyle=i===d.sel?'rgba(255,255,255,.18)':'rgba(255,255,255,.06)';c.fillRect(X(r.t0),0,X(r.t1)-X(r.t0),Hc)});
+ c.strokeStyle='#9aa7b0';c.lineWidth=2*dpr;c.lineJoin='round';c.beginPath();P.forEach((q,i)=>i?c.lineTo(X(q.t),Y(q.s)):c.moveTo(X(q.t),Y(q.s)));c.stroke();
+ (d.reps||[]).forEach(r=>{const sc=scoreOf(k,d,r.pts)??0,x=X(r.t),y=Hc-13*dpr;c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=dpr;c.setLineDash([3*dpr,3*dpr]);c.beginPath();c.moveTo(x,Y(sigOf(k,r.pts)??hi));c.lineTo(x,y);c.stroke();c.setLineDash([]);
+  c.fillStyle=COL[scCls(sc)];c.beginPath();c.arc(x,y,11*dpr,0,7);c.fill();c.fillStyle='#111';c.font=`700 ${10*dpr}px Inter,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(sc,x,y+dpr*.5)});
+ if(tNow!=null){c.strokeStyle='#fff';c.lineWidth=2*dpr;c.beginPath();c.moveTo(X(tNow),0);c.lineTo(X(tNow),Hc);c.stroke()}}
+function tlTime(cv,e){const m=cv._m;if(!m)return null;const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*m.Wc/r.width;return Math.max(0,Math.min(m.dur,(x-m.pad)/(m.Wc-2*m.pad)*m.dur))}
+function repAt(d,t){const R=d.reps||[];let i=R.findIndex(r=>t>=r.t0&&t<=r.t1);if(i<0&&R.length){i=0;R.forEach((r,j)=>{if(Math.abs(r.t-t)<Math.abs(R[i].t-t))i=j})}return i}
+function ptsAt(d,t){const F=d.frames;if(!F?.length)return null;const i=F.findIndex(f=>f.t>=t);if(i<0)return t-F.at(-1).t<.35?F.at(-1).p:null;if(i===0)return F[0].t-t<.35?F[0].p:null;
+ const a=F[i-1],b=F[i];if(!a.p||!b.p)return(Math.abs(a.t-t)<Math.abs(b.t-t)?a.p:b.p)||a.p||b.p;const u=(t-a.t)/((b.t-a.t)||1),o={};for(const key in a.p){const q=a.p[key],z=b.p[key];if(q&&z)o[key]={x:q.x+(z.x-q.x)*u,y:q.y+(z.y-q.y)*u}}return o}
 function metsHTML(k,d,editable){const ms=metsOf(k,d);if(!ms.length)return'<p class="note">No measurements yet.</p>';return`<ul class="mets">${ms.map(m=>{const r=rate(m,d);return`<li><span>${esc(m.label)}<small>Target ${esc(m.ref)}${r==='var'?' · marked as variant':''}</small></span><span class="chip ${r}" title="${RLAB[r]}">${esc(m.txt)}</span>${editable&&m.dir!=='info'?`<button class="vbtn" data-var="${esc(m.id)}">${r==='var'?'Undo variant':'Mark as variant (intended)'}</button>`:''}</li>`}).join('')}</ul>`}
 const legend='<div class="legend"><span class="on">On target</span><span class="bord">Borderline</span><span class="err">Error</span><span class="var">Variant</span></div>';
 
@@ -241,8 +331,8 @@ async function initTracker(){const base=document.baseURI.replace(/[#?].*$/,'').r
  if(!tracker)trackMode='manual';
  $('#status').innerHTML=trackMode==='auto'?'Auto-tracking <b>ready</b>':'Manual mode: drag the dots onto the joints'}
 function detect(cv){if(!tracker)return null;try{const r=tracker.detect(cv);const lm=r.landmarks?.[0];if(!lm)return null;const v=[11,12,23,24,25,26,27,28].reduce((a,i)=>a+(lm[i].visibility??1),0)/8;return v>.4?{lm,wl:r.worldLandmarks?.[0]}:null}catch(e){return null}}
-function toPts(k,lm,W,H){if(TT[k].fr){const o={};for(const r of RF)o[r]={x:lm[IDX[r]].x*W,y:lm[IDX[r]].y*H};return o}
- const vis=s=>['ear','sh','hip','kn','an'].reduce((a,r)=>a+(lm[SIDE[s][r]].visibility??1),0);const sd=SIDE[vis('L')>=vis('R')?'L':'R'];const o={};for(const r of RS)o[r]={x:lm[sd[r]].x*W,y:lm[sd[r]].y*H};return o}
+function toPts(k,lm,W,H,side){if(TT[k].fr){const o={};for(const r of RF)o[r]={x:lm[IDX[r]].x*W,y:lm[IDX[r]].y*H};return o}
+ const vis=s=>['ear','sh','hip','kn','an'].reduce((a,r)=>a+(lm[SIDE[s][r]].visibility??1),0);const sd=SIDE[side||(vis('L')>=vis('R')?'L':'R')];const o={};for(const r of RS)o[r]={x:lm[sd[r]].x*W,y:lm[sd[r]].y*H};return o}
 function tplPts(k,W,H){const T=TPL[TT[k].fr?'front':'side'],o={};for(const r in T)o[r]={x:T[r][0]*W,y:T[r][1]*H};return o}
 function pickScore(k,lm){const t=TT[k];const P=i=>lm[i];if(t.pick==='low')return(P(23).y+P(24).y)/2;
  const sd=(lm[23].visibility??1)>=(lm[24].visibility??1)?SIDE.L:SIDE.R;if(t.pick==='knee')return-ang(P(sd.hip),P(sd.kn),P(sd.an));if(t.pick==='reach')return ang(P(sd.hip),P(sd.sh),P(sd.wr));return 0}
@@ -279,17 +369,20 @@ function setupChecks(k,F,key,d){const t=TT[k],w=[];const ok=F.filter(f=>f.lm);co
 function lumOf(cv,lm){const th=thumb(cv);const b=lm?bbox(lm):null;let a=0,bs=0,bc=0,ps=0,pc=0;for(let y=0;y<th.h;y++)for(let x=0;x<th.w;x++){const v=th.g[y*th.w+x];a+=v;const nx=x/th.w,ny=y/th.h;if(b&&nx>b.x0&&nx<b.x1&&ny>b.y0&&ny<b.y1){ps+=v;pc++}else{bs+=v;bc++}}return{th,lum:{all:a/(th.w*th.h),bg:bc?bs/bc:0,body:pc?ps/pc:0}}}
 
 /* ---------- analysis of one recording ---------- */
-async function analyze(k,file,card){const t=TT[k];const pr=card.querySelector('.prog');const say=s=>{if(pr)pr.textContent=s};const isImg=file.type.startsWith('image');const F=[];let W,H,v=null;
+const rpts=p=>{const o={};for(const key in p)o[key]={x:r1(p[key].x),y:r1(p[key].y)};return o};
+async function analyze(k,file,card){const t=TT[k];const pr=card.querySelector('.prog');const say=s=>{if(pr)pr.textContent=s};const isImg=file.type.startsWith('image');const F=[];let W,H,v=null,dur=0;
  if(isImg){const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=URL.createObjectURL(file)});if(!img){say('Could not open that file.');return}
   const sc=Math.min(1,720/img.naturalWidth);W=r0(img.naturalWidth*sc);H=r0(img.naturalHeight*sc);const cv=grab(img,W,H);const det=detect(cv);const L=lumOf(cv,det?.lm);F.push({t:0,cv,lm:det?.lm,wl:det?.wl,th:L.th,lum:L.lum})}
  else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
   await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,8000)});if(!v.videoWidth){say('Could not read that video. Try a shorter clip.');return}
-  const sc=Math.min(1,720/v.videoWidth);W=r0(v.videoWidth*sc);H=r0(v.videoHeight*sc);let dur=isFinite(v.duration)?v.duration:5;dur=Math.min(dur,t.bal?45:15);
-  const fps=t.bal?3:6;const n=tracker?Math.max(8,Math.min(t.bal?135:72,r0(dur*fps))):Math.max(2,Math.min(24,r0(dur*2)));
+  const sc=Math.min(1,720/v.videoWidth);W=r0(v.videoWidth*sc);H=r0(v.videoHeight*sc);dur=isFinite(v.duration)?v.duration:5;dur=Math.min(dur,t.bal?45:15);
+  const fps=t.bal?3:REPT(k)?8:6;const n=tracker?Math.max(8,Math.min(t.bal?135:REPT(k)?96:72,r0(dur*fps))):Math.max(2,Math.min(24,r0(dur*2)));
   for(let i=0;i<n;i++){const tt=dur*(i+.5)/n;await seek(v,tt);say(`Analyzing frame ${i+1} of ${n}…`);const cv=grab(v,W,H);const det=detect(cv);const L=lumOf(cv,det?.lm);F.push({t:tt,lm:det?.lm,wl:det?.wl,th:L.th,lum:L.lum})}}
  const ok=F.map((f,i)=>({...f,i})).filter(f=>f.lm);let key;
  if(!ok.length)key=Math.floor(F.length/2);else if(t.pick==='mid')key=ok[Math.floor(ok.length/2)].i;else key=ok.reduce((a,b)=>pickScore(k,b.lm)>pickScore(k,a.lm)?b:a).i;
- const d={img:'',w:W,h:H,pts:F[key].lm?toPts(k,F[key].lm,W,H):tplPts(k,W,H),auto:!!F[key].lm,variant:{},extra:{},warn:[],n:F.length};
+ let side=null;if(!t.fr&&ok.length){const vsum=s=>ok.reduce((a,f)=>a+['ear','sh','hip','kn','an'].reduce((b,r)=>b+(f.lm[SIDE[s][r]].visibility??1),0),0);side=vsum('L')>=vsum('R')?'L':'R'}
+ const d={img:'',w:W,h:H,pts:F[key].lm?toPts(k,F[key].lm,W,H,side):tplPts(k,W,H),auto:!!F[key].lm,variant:{},extra:{},warn:[],n:F.length,side,dur:r2(dur)};
+ if(F.length>1&&ok.length)d.frames=F.map(f=>({t:r2(f.t),p:f.lm?rpts(toPts(k,f.lm,W,H,side)):null}));
  const hIn=+cur.profile.height;if(hIn&&ok.length){const px=Math.max(...ok.map(f=>((f.lm[27].y+f.lm[28].y)/2-f.lm[0].y)*H));if(px>50)d.scale=hIn*2.54*statureFactor/px}
  if(t.bal&&ok.length){const st=t.bal,sa=st==='L'?27:28,sw=st==='L'?28:27;let start=null,end=null,xs=[];
   for(const f of ok){const body=((f.lm[27].y+f.lm[28].y)/2-f.lm[0].y)||.5;const up=(f.lm[sa].y-f.lm[sw].y)>.04*body;if(up&&start===null)start=f.t;if(start!==null&&end===null){if(up)xs.push((f.lm[23].x+f.lm[24].x)/2);else end=f.t}}
@@ -297,8 +390,44 @@ async function analyze(k,file,card){const t=TT[k];const pr=card.querySelector('.
  if(t.bal)d.extra.eyes=pend[k]||'open';
  if(t.sd&&ok.length&&d.scale){const sa=t.sd==='L'?27:28,sw=t.sd==='L'?28:27;const floor=Math.max(...ok.map(f=>f.lm[sw].y)),top=median(ok.map(f=>f.lm[sa].y));d.extra.step=r1((floor-top)*H*d.scale)}
  d.warn=setupChecks(k,F,key,d);
- if(v){await seek(v,F[key].t);const cv=grab(v,W,H);d.img=cv.toDataURL('image/jpeg',.82)}else d.img=F[0].cv.toDataURL('image/jpeg',.82);
- cur.tests[k]=d;live[k]=v?{v,F:F.map(f=>({t:f.t,lm:f.lm})),W,H,i:key}:null;save();renderScreen()}
+ if(d.frames){
+  if(REPT(k)){say('Finding reps…');const R=findReps(k,d);for(const r of R){const s=sanity(k,d,r.f);r.f=s.fi;r.t=d.frames[r.f].t;if(s.fix)r.fix=s.fix;r.pts=clone(d.frames[r.f].p)}
+   if(R.length){if(v)for(const r of R){await seek(v,r.t);r.img=grab(v,W,H).toDataURL('image/jpeg',.75)}d.reps=R;const w=worstRep(k,d);d.sel=w;d.pts=clone(R[w].pts);key=R[w].f}}
+  else if(!t.bal){const s=sanity(k,d,key);if(s.fix){key=s.fi;d.fix=s.fix;d.pts=clone(d.frames[key].p)}}}
+ if(d.reps?.[d.sel]?.img)d.img=d.reps[d.sel].img;else if(v){await seek(v,F[key].t);const cv=grab(v,W,H);d.img=cv.toDataURL('image/jpeg',.82)}else d.img=F[0].cv.toDataURL('image/jpeg',.82);
+ if(v){say('Saving video on this iPad…');d.vid=await vidPut(cur.id+':'+k,file)}
+ cur.tests[k]=d;live[k]=v?{v,F:F.map(f=>({t:f.t,lm:f.lm})),W,H,i:key}:null;save();renderScreen();if(v&&!d.vid)toast('Video not kept: iPad storage is full. Results are saved.')}
+
+/* ---------- overlay player ---------- */
+let PL=null;
+function drawFigure(x,k,pts,W,H,label){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a5760');g.addColorStop(1,'#2b343a');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#20282d';x.fillRect(0,H*.94,W,H*.06);if(!pts)return;
+ x.save();x.lineCap='round';x.strokeStyle='#c9b8a6';x.lineWidth=W/18;for(const b of(TT[k].fr?BF:BS)){if(/ear/i.test(b[0]))continue;const a=pts[b[0]],z=pts[b[1]];if(!a||!z)continue;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(z.x,z.y);x.stroke()}
+ const hd=TT[k].fr?mid(pts.lEar,pts.rEar):pts.ear;x.fillStyle='#c9b8a6';x.beginPath();x.arc(hd.x,hd.y,W/15,0,7);x.fill();if(label){x.fillStyle='rgba(255,255,255,.65)';x.font=`${r0(W/22)}px Inter,sans-serif`;x.fillText(label,W*.04,W*.08)}x.restore()}
+async function openPlayer(k){const d=cur.tests[k],t=TT[k];if(!d?.frames?.length)return;let src=null,own=false;
+ if(live[k]?.v)src=live[k].v.src;else if(d.vid){const b=await vidGet(cur.id+':'+k);if(b){src=URL.createObjectURL(b);own=true}}
+ const el=document.createElement('div');el.className='player';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',t.name+' overlay player');
+ el.innerHTML=`<div class="pbox"><div class="hd"><h3>${esc(t.name)} <span class="view">${t.view} view</span></h3><button class="btn ghost small" data-p="close">Close</button></div>
+  <div class="stage" style="aspect-ratio:${d.w}/${d.h};max-width:calc(60vh * ${d.w} / ${d.h})">${src?'<video playsinline muted loop preload="auto"></video>':''}<canvas></canvas></div>
+  <canvas class="tl" aria-label="Timeline: tap to jump"></canvas>
+  <div class="tools"><button class="btn small" data-p="play">Play</button><button class="btn ghost small" data-p="speed">Speed 1×</button><span class="note" id="pinfo" aria-live="polite"></span></div>
+  <p class="note" style="margin:0">${src?'':'Video not on this iPad (sample or deleted): skeleton replay. '}Coloured lines = rating on each frame; white dashes = where the joint should be; white trail = path of the ${t.pick==='reach'?'wrist':t.fr?'knee':'hip'}.</p></div>`;
+ document.body.append(el);const v=el.querySelector('video'),cv=el.querySelector('.stage canvas'),tl=el.querySelector('canvas.tl');cv.width=d.w;cv.height=d.h;
+ const dur=d.dur||d.frames.at(-1).t+.2;const t0=d.reps?.[d.sel??0]?.t0??0;
+ PL={k,d,el,v,cv,tl,own,src,speed:1,playing:false,t:t0,last:0,dur,tick:0};
+ if(v){v.src=src;v.addEventListener('loadeddata',()=>{v.currentTime=t0},{once:true})}
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(e.target===tl){const tt=tlTime(tl,e);if(tt!=null){if(v)v.currentTime=tt;else PL.t=tt}return}if(!b)return;
+  if(b.dataset.p==='close')closePlayer();
+  if(b.dataset.p==='play'){PL.playing=!PL.playing;b.textContent=PL.playing?'Pause':'Play';if(v){if(PL.playing)v.play().catch(()=>{});else v.pause()}}
+  if(b.dataset.p==='speed'){PL.speed=PL.speed===1?.5:PL.speed===.5?.25:1;b.textContent=`Speed ${PL.speed===1?'1':PL.speed===.5?'½':'¼'}×`;if(v)v.playbackRate=PL.speed}});
+ el.querySelector('[data-p=close]').focus();
+ const tick=ts=>{if(!PL||PL.el!==el)return;if(!v&&PL.playing){PL.t+=Math.min(.1,(ts-(PL.last||ts))/1000)*PL.speed;if(PL.t>PL.dur)PL.t=0}PL.last=ts;playerFrame();PL.raf=requestAnimationFrame(tick)};PL.raf=requestAnimationFrame(tick)}
+function playerFrame(){const{k,d,v,cv,tl}=PL;const t=v?v.currentTime:PL.t;const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);const p=ptsAt(d,t);
+ if(!v)drawFigure(c,k,p,d.w,d.h,'Skeleton replay');
+ if(p){const ri=repAt(d,t),r=d.reps?.[ri];const from=r&&t>=r.t0&&t<=r.t1+.3?r.t0:t-2.5;const trail=trailKeys(k).map(key=>d.frames.filter(f=>f.p&&f.t>=from&&f.t<=t).map(f=>f.p[key]).concat(p[key]?[p[key]]:[]));drawSkel(c,k,d,p,trail)}
+ if(tl.clientWidth&&(tl._w!==tl.clientWidth||PL.tick++%2===0)){tl._w=tl.clientWidth;drawTimeline(tl,k,d,t)}
+ const ri=repAt(d,t),r=d.reps?.[ri];const info=r&&t>=r.t0&&t<=r.t1?`Rep ${ri+1} of ${d.reps.length} · ${scoreOf(k,d,r.pts)}/100`:p?'Between reps':'No body tracked here';const pi=PL.el.querySelector('#pinfo');if(pi.textContent!==info)pi.textContent=info}
+function closePlayer(){if(!PL)return;cancelAnimationFrame(PL.raf);if(PL.v)PL.v.pause();if(PL.own&&PL.src)URL.revokeObjectURL(PL.src);PL.el.remove();PL=null}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PL)closePlayer()});
 
 /* ================= views ================= */
 const field=(id,lab,path,type='text',extra='')=>`<label for="${id}">${lab}</label><input id="${id}" data-b="${path}" type="${type}" value="${esc(getPath(cur,path))}" ${extra}>`;
@@ -341,12 +470,12 @@ function warnHTML(d){const w=(d.warn||[]);if(!w.length)return'';return w.map(x=>
 const hasRed=d=>(d.warn||[]).some(x=>x.lvl==='red')&&!d.keep;
 function cardHTML(t){const d=cur.tests[t.k];const sc=d&&!hasRed(d)?testScore(t.k,d):null;const L=live[t.k];
  return`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="tools"><span class="view">${t.view} view</span>${sc!=null?`<span class="tscore">${sc}/100</span>`:''}</span></div>
- ${d?`<canvas class="fig" aria-label="${esc(t.name)} with joint markers"></canvas>${warnHTML(d)}${hasRed(d)?'':`<div class="mx"></div>`}
+ ${d?`<canvas class="fig" aria-label="${esc(t.name)} with joint markers"></canvas>${warnHTML(d)}${hasRed(d)?'':`<div class="mx"></div>${d.frames?.length>1&&REPT(t.k)?'<canvas class="tl" aria-label="Movement timeline with a score stamp per rep; tap a rep to show it"></canvas>':''}<div class="repinfo"></div>`}
   ${t.bal?`<div class="r2"><div><label for="h-${t.k}">Time held (s), auto or by stopwatch</label><input id="h-${t.k}" type="number" inputmode="decimal" data-x="hold" value="${esc(d.extra.hold??'')}"></div><div><label for="e-${t.k}">Eyes</label><select id="e-${t.k}" data-x="eyes"><option ${d.extra.eyes!=='closed'?'selected':''}>open</option><option ${d.extra.eyes==='closed'?'selected':''}>closed</option></select></div></div>`:''}
   ${t.sd?`<label class="chk"><input type="checkbox" data-x="unsteady" ${d.extra.unsteady?'checked':''}> Unsteady on the stance leg (+1, rate by eye)</label>`:''}
   ${L&&L.F.length>1?`<label for="fr-${t.k}">Frame (key moment auto-picked; slide to change)</label><input id="fr-${t.k}" type="range" min="0" max="${L.F.length-1}" value="${L.i}">`:''}
   <p class="note" style="margin:0">${d.track!=null&&tracker?`Tracked in ${d.track}% of ${d.n} frames. `:''}${d.auto?'':'Joints not detected: tap Edit points and drag each dot onto the joint.'}</p>
-  <div class="tools"><button class="btn ghost small" data-a="edit">Edit points</button>${t.fr?'<button class="btn ghost small" data-a="swap">Swap L/R</button>':''}${hasRed(d)?'<button class="btn ghost small" data-a="keep">Keep anyway</button>':''}<label class="btn ghost small" style="margin:0">Re-record<input type="file" accept="video/*,image/*" hidden data-a="file"></label><button class="btn danger small" data-a="del">Remove</button></div>`
+  <div class="tools">${d.frames?.length>1?'<button class="btn small" data-a="play">▶ Play with overlay</button>':''}<button class="btn ghost small" data-a="edit">Edit points</button>${t.fr?'<button class="btn ghost small" data-a="swap">Swap L/R</button>':''}${hasRed(d)?'<button class="btn ghost small" data-a="keep">Keep anyway</button>':''}<label class="btn ghost small" style="margin:0">Re-record<input type="file" accept="video/*,image/*" hidden data-a="file"></label><button class="btn danger small" data-a="del">Remove</button></div>`
  :`<p class="how">${esc(t.how)}</p>${t.bal?`<label for="pe-${t.k}">Eyes</label><select id="pe-${t.k}" data-pend="${t.k}"><option ${pend[t.k]!=='closed'?'selected':''}>open</option><option ${pend[t.k]==='closed'?'selected':''}>closed</option></select>`:''}
   <label class="btn" style="margin:0;${cur.setup.ok?'':'opacity:.45;pointer-events:none'}">Record or upload video<input type="file" accept="video/*,image/*" hidden data-a="file" ${cur.setup.ok?'':'disabled'}></label><p class="prog note" aria-live="polite" style="margin:0">${cur.setup.ok?'':'Confirm the setup checklist first.'}</p>`}</section>`}
 async function renderScreen(){const a=$('#app');const done=TESTS.filter(t=>cur.tests[t.k]).length;
@@ -356,13 +485,16 @@ async function renderScreen(){const a=$('#app');const done=TESTS.filter(t=>cur.t
  <div class="cards">${TESTS.map(cardHTML).join('')}</div>
  <div class="panel" style="margin-top:16px"><h2>Strength (dynamometer)</h2><div class="r3 note" style="font-weight:600"><span>Test</span><span>L</span><span>R</span></div>${cur.str.map((r,i)=>`<div class="r3"><input data-b="str.${i}.n" value="${esc(r.n)}" aria-label="Strength test ${i+1}"><input data-b="str.${i}.l" type="number" inputmode="decimal" value="${esc(r.l)}" aria-label="Left"><input data-b="str.${i}.r" type="number" inputmode="decimal" value="${esc(r.r)}" aria-label="Right"></div>`).join('')}
   <div class="tools"><button class="btn ghost small" id="addStr">Add strength test</button><button class="btn" data-go="report">Next: report</button></div></div>`;
- for(const card of a.querySelectorAll('.card')){const k=card.dataset.k,d=cur.tests[k];if(!d)continue;const cv=card.querySelector('canvas');await drawTest(cv,k,d);const mx=card.querySelector('.mx');if(mx)mx.innerHTML=metsHTML(k,d,true);wireCanvas(cv,k,card)}}
-function refreshCard(card,k,imgEl){const d=cur.tests[k];return drawTest(card.querySelector('canvas'),k,d,imgEl).then(()=>{const mx=card.querySelector('.mx');if(mx)mx.innerHTML=metsHTML(k,d,true);const sc=testScore(k,d),ts=card.querySelector('.tscore');if(ts&&sc!=null)ts.textContent=sc+'/100'})}
+ for(const card of a.querySelectorAll('.card')){const k=card.dataset.k,d=cur.tests[k];if(!d)continue;const cv=card.querySelector('canvas.fig');await refreshCard(card,k);wireCanvas(cv,k,card)}}
+function refreshCard(card,k,imgEl){const d=cur.tests[k];return drawTest(card.querySelector('canvas.fig'),k,d,imgEl).then(()=>{const mx=card.querySelector('.mx');if(mx)mx.innerHTML=metsHTML(k,d,true);const sc=testScore(k,d),ts=card.querySelector('.tscore');if(ts&&sc!=null)ts.textContent=sc+'/100';
+ const ri=card.querySelector('.repinfo');if(ri){const op=ri.querySelector('details')?.open;ri.innerHTML=repInfoHTML(k,d,true);if(op)ri.querySelector('details').open=true}const tl=card.querySelector('canvas.tl');if(tl)drawTimeline(tl,k,d)})}
+function selRep(card,k,i){const d=cur.tests[k],r=d.reps?.[i];if(!r)return;d.sel=i;d.pts=r.pts;if(r.img)d.img=r.img;const L=live[k];if(L){L.i=r.f;const sl=card.querySelector('input[type=range]');if(sl)sl.value=r.f}refreshCard(card,k);save()}
 function wireCanvas(cv,k,card){let drag=null;const P=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
  cv.onpointerdown=e=>{if(!cv.classList.contains('edit'))return;const q=P(e),pts=cur.tests[k].pts;let bd=1e9;for(const key in pts){const dd=dist(pts[key],q);if(dd<bd){bd=dd;drag=key}}if(bd>cv.width/8)drag=null;else cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(!drag)return;cur.tests[k].pts[drag]=P(e);refreshCard(card,k)};
+ cv.onpointermove=e=>{if(!drag)return;const d=cur.tests[k];d.pts[drag]=P(e);if(d.reps&&d.sel!=null)d.reps[d.sel].pts=d.pts;refreshCard(card,k)};
  cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;save()}}}
-function findings(s){const out=[];for(const t of TESTS){const d=s.tests[t.k];if(!d||hasRed(d))continue;for(const m of metsOf(t.k,d)){const r=rate(m,d);if(r==='err'||r==='bord')out.push({t,m,r})}}return out.sort((a,b)=>(a.r==='err'?0:1)-(b.r==='err'?0:1))}
+function findings(s){const out=[];for(const t of TESTS){const d=s.tests[t.k];if(!d||hasRed(d))continue;for(const m of metsOf(t.k,d)){const r=rate(m,d);if(r==='err'||r==='bord')out.push({t,m,r})}
+  for(const f of fatigue(t.k,d))out.push({t,m:{why:`Form breaks down by the last rep (${t.name.toLowerCase()}): ${f.txt.charAt(0).toLowerCase()+f.txt.slice(1)}`,label:'Across the set:',txt:f.txt,ref:'steady from first rep to last'},r:'bord'})}return out.sort((a,b)=>(a.r==='err'?0:1)-(b.r==='err'?0:1))}
 function lrRows(s){const out=[];for(const[a,b,id,lab,lim]of PAIRS){const da=s.tests[a],db=s.tests[b];if(!da||!db)continue;const ma=metsOf(a,da).find(m=>m.id===id),mb=metsOf(b,db).find(m=>m.id===id);if(!ma||!mb)continue;const df=Math.abs(ma.val-mb.val);out.push({lab,l:ma.txt,r:mb.txt,flag:df>lim})}return out}
 function asym(r){const l=+r.l,rr=+r.r;if(!l||!rr)return null;return Math.abs(l-rr)/Math.max(l,rr)*100}
 function verdict(s){const f=findings(s).filter(x=>x.r==='err');const parts=[];const done=TESTS.filter(t=>s.tests[t.k]&&!hasRed(s.tests[t.k])).length;
@@ -379,10 +511,10 @@ async function renderReport(){const s=cur,f=findings(s),done=TESTS.filter(t=>s.t
  ${f.length?`<h2>Findings</h2><ul class="find">${f.map(x=>`<li class="${x.r==='bord'?'b':''}"><b>${esc(x.m.why)}</b><br><span class="note">${esc(x.t.name)} (${x.t.view}): ${esc(x.m.label)} ${esc(x.m.txt)}, target ${esc(x.m.ref)} · ${RLAB[x.r]}</span></li>`).join('')}</ul>`:''}
  <div class="cols">${lr.length?`<div class="panel"><h3>Left vs right</h3><ul class="mets">${lr.map(x=>`<li><span>${esc(x.lab)}<small>L ${esc(x.l)} · R ${esc(x.r)}</small></span><span class="chip ${x.flag?'err':'on'}">${x.flag?'Uneven':'Even'}</span></li>`).join('')}</ul></div>`:''}
  ${str.length?`<div class="panel"><h3>Strength</h3><ul class="mets">${str.map(r=>{const a=asym(r);return`<li><span>${esc(r.n)}<small>L ${esc(r.l)} · R ${esc(r.r)} · target ≤ 10% difference</small></span><span class="chip ${a>15?'err':a>10?'bord':'on'}">${r0(a)}%</span></li>`}).join('')}</ul></div>`:''}</div>
- <h2>Movement tests</h2>${legend}<div class="cards" style="margin-top:10px">${done.map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="tools"><span class="view">${t.view}</span>${hasRed(s.tests[t.k])?'<span class="chip err">Re-record</span>':`<span class="tscore">${testScore(t.k,s.tests[t.k])??'–'}/100</span>`}</span></div><canvas class="fig"></canvas><div class="mx"></div></section>`).join('')||'<p class="note">No tests recorded yet.</p>'}</div>
+ <h2>Movement tests</h2>${legend}<div class="cards" style="margin-top:10px">${done.map(t=>`<section class="card" data-k="${t.k}"><div class="hd"><h3>${esc(t.name)}</h3><span class="tools"><span class="view">${t.view}</span>${hasRed(s.tests[t.k])?'<span class="chip err">Re-record</span>':`<span class="tscore">${testScore(t.k,s.tests[t.k])??'–'}/100</span>`}</span></div><canvas class="fig"></canvas><div class="mx"></div>${s.tests[t.k].reps?.length&&!hasRed(s.tests[t.k])?'<canvas class="tl" aria-label="Movement timeline with rep scores"></canvas>':''}<div class="repinfo"></div></section>`).join('')||'<p class="note">No tests recorded yet.</p>'}</div>
  <h2 style="margin-top:22px">How it was measured</h2><p class="note">iPad video, ${trackMode==='auto'?'MediaPipe Pose (full model) on the device':'joints placed by hand'}; 2D angles from the camera's view; cm from the patient's height (${s.profile.height?esc(s.profile.height)+' in':'not entered, so no cm values'}). Screening estimates, not goniometer measurements.</p>
- <ul class="note">${done.map(t=>{const d=s.tests[t.k];return`<li>${esc(t.name)} (${t.view}): ${d.track!=null&&trackMode==='auto'?`tracked ${d.track}% of ${d.n} frames`:'manual points'}${(d.warn||[]).length?' · '+d.warn.map(w=>esc(w.title)).join('; '):''}</li>`}).join('')}</ul>`;
- for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('canvas'),k,s.tests[k]);card.querySelector('.mx').innerHTML=hasRed(s.tests[k])?'<p class="note">Setup problem: re-record this test.</p>':metsHTML(k,s.tests[k],false)}}
+ <ul class="note">${done.map(t=>{const d=s.tests[t.k];return`<li>${esc(t.name)} (${t.view}): ${d.track!=null&&trackMode==='auto'?`tracked ${d.track}% of ${d.n} frames`:'manual points'}${(d.warn||[]).length?' · '+d.warn.map(w=>esc(w.title)).join('; '):''}${d.reps?.length?` · ${d.reps.length} reps detected`:''}${[d.fix,...(d.reps||[]).map(r=>r.fix)].filter(Boolean).map(x=>' · double-checked: '+esc(x)).join('')}</li>`}).join('')}</ul>`;
+ for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('canvas'),k,s.tests[k]);card.querySelector('.mx').innerHTML=hasRed(s.tests[k])?'<p class="note">Setup problem: re-record this test.</p>':metsHTML(k,s.tests[k],false);if(!hasRed(s.tests[k])){card.querySelector('.repinfo').innerHTML=repInfoHTML(k,s.tests[k],false);const tl=card.querySelector('canvas.tl');if(tl)drawTimeline(tl,k,s.tests[k])}}}
 const patients=()=>[...new Set(sessions.map(s=>s.patient).filter(Boolean))].sort();
 const ofPt=p=>sessions.filter(s=>s.patient===p).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
 let cmp={};
@@ -403,8 +535,10 @@ async function renderProgress(){const ps=patients();if(!cmp.p||!ps.includes(cmp.
   :'<p class="note">This patient needs two sessions. On the Intake tab, tap "Start re-exam for this patient" and record the same tests.</p>'}`:'<p class="note">No saved patients yet.</p>';
  if($('#c-a')){$('#c-a').value=cmp.a;$('#c-b').value=cmp.b}
  for(const card of $('#app').querySelectorAll('.card[data-k]')){const k=card.dataset.k;await drawTest(card.querySelector('[data-s=a]'),k,A.tests[k]);await drawTest(card.querySelector('[data-s=b]'),k,B.tests[k])}}
-function renderPatients(){const ps=patients();$('#app').innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="btn small" id="exp">Back up all sessions (.json)</button><label class="btn ghost small" style="margin:0">Restore from backup<input type="file" accept="application/json,.json" hidden id="imp"></label></div><p class="note" id="expmsg">Sessions live only in this browser on this iPad. Back up weekly; the file also imports into pi-notes later.</p>
- ${ps.length?ps.map(p=>`<div class="panel"><h3>${esc(p)}</h3><ul class="mets">${ofPt(p).map(s=>`<li><span>${esc(s.date)} · ${esc(s.visit)}<small>${Object.keys(s.tests).length} tests · ${findings(s).filter(x=>x.r==='err').length} findings</small></span><span class="tools"><button class="btn ghost small" data-open="${esc(s.id)}">Open</button><button class="btn danger small" data-del="${esc(s.id)}">Delete</button></span></li>`).join('')}</ul></div>`).join(''):'<p class="note">No saved patients yet.</p>'}`}
+function renderPatients(){setTimeout(videoInfo,0);const ps=patients();$('#app').innerHTML=`<div class="tools" style="margin-bottom:10px"><button class="btn small" id="exp">Back up all sessions (.json)</button><label class="btn ghost small" style="margin:0">Restore from backup<input type="file" accept="application/json,.json" hidden id="imp"></label></div><p class="note" id="expmsg">Sessions live only in this browser on this iPad. Back up weekly; the file also imports into pi-notes later. Videos are not in the backup.</p><p class="note" id="vidmsg"></p>
+ ${ps.length?ps.map(p=>`<div class="panel"><h3>${esc(p)}</h3><ul class="mets">${ofPt(p).map(s=>`<li><span>${esc(s.date)} · ${esc(s.visit)}<small>${Object.keys(s.tests).length} tests · ${findings(s).filter(x=>x.r==='err').length} findings<span data-vs="${esc(s.id)}"></span></small></span><span class="tools"><button class="btn ghost small" data-delvid="${esc(s.id)}" hidden>Delete videos</button><button class="btn ghost small" data-open="${esc(s.id)}">Open</button><button class="btn danger small" data-del="${esc(s.id)}">Delete</button></span></li>`).join('')}</ul></div>`).join(''):'<p class="note">No saved patients yet.</p>'}`}
+async function videoInfo(){const vs=await vidStats();let tot=0;for(const[id,x]of Object.entries(vs)){tot+=x.mb;const sp=document.querySelector(`[data-vs="${CSS.escape(id)}"]`);if(sp)sp.textContent=` · ${x.n} video${x.n>1?'s':''}, ${x.mb<1?'<1':r0(x.mb)} MB`;const b=document.querySelector(`[data-delvid="${CSS.escape(id)}"]`);if(b)b.hidden=false}
+ const m=$('#vidmsg');if(m)m.textContent=tot?`Videos on this iPad: ${tot<1?'under 1':r0(tot)} MB. They let you replay the overlay at the re-exam. "Delete videos" keeps every result and picture.`:'No videos stored yet.'}
 const VIEWS={intake:renderIntake,quest:renderQuest,screen:renderScreen,report:renderReport,progress:renderProgress,patients:renderPatients};
 function render(){header();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));VIEWS[tab]()}
 
@@ -416,9 +550,14 @@ async function makePDF(){const J=window.jspdf?.jsPDF;if(!J)throw new Error('PDF 
  line(verdict(s),11.5);y+=2;
  const f=findings(s);if(f.length){line('Findings',14,true);for(const x of f)line(`• ${x.m.why} (${x.t.name}, ${x.t.view}: ${x.m.label} ${x.m.txt}, target ${x.m.ref})`,10.5,false,RGB[x.r])}
  const lr=lrRows(s);if(lr.length){y+=2;line('Left vs right',14,true);for(const x of lr)line(`${x.lab}: L ${x.l} · R ${x.r} · ${x.flag?'uneven':'even'}`,10.5,false,x.flag?RGB.err:RGB.on)}
- for(const t of TESTS){const d=s.tests[t.k];if(!d)continue;const cv=document.createElement('canvas');await drawTest(cv,t.k,d);const iw=62,ih=iw*d.h/d.w;if(y+Math.max(ih,30)>PH-mg){doc.addPage();y=mg}
+ for(const t of TESTS){const d=s.tests[t.k];if(!d)continue;const cv=document.createElement('canvas');await drawTest(cv,t.k,d);const iw=62,ih=iw*d.h/d.w;const est=14+metsOf(t.k,d).length*12.5+(d.reps?.length?(d.reps.length*9+fatigue(t.k,d).length*5+8):0);if(y+Math.max(ih,est)>PH-mg){doc.addPage();y=mg}
   doc.addImage(cv.toDataURL('image/jpeg',.8),'JPEG',mg,y,iw,ih);let ty=y+5;const tx=mg+iw+6;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(18,18,18);const sc=testScore(t.k,d);doc.text(`${t.name} (${t.view})${hasRed(d)?'  · re-record':sc!=null?`  · ${sc}/100`:''}`,tx,ty);ty+=7;
   if(!hasRed(d))for(const m of metsOf(t.k,d)){const r=rate(m,d);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(18,18,18);doc.text(`${m.label}`,tx,ty);doc.setFont('helvetica','bold');doc.setTextColor(...RGB[r]);doc.text(`${m.txt}  (${RLAB[r]})`,tx,ty+4.2);doc.setFont('helvetica','normal');doc.setTextColor(86,97,107);doc.text(`target ${m.ref}`,tx,ty+8.2);ty+=12.5}
+  if(!hasRed(d)&&d.reps?.length){const R=d.reps;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(18,18,18);doc.text(`Rep by rep (${R.length} reps; score is the average)`,tx,ty);ty+=5;
+   R.forEach((r,i)=>{let x=tx;const seg=(txt,col,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(9);doc.setTextColor(...col);const w=doc.getTextWidth(txt);if(x+w>PW-mg){ty+=4;x=tx+4}doc.text(txt,x,ty);x+=w+3};
+    seg(`Rep ${i+1}${r.fix?'*':''}`,[18,18,18],true);seg(`${r.down}/${r.pause}/${r.up} s`,[86,97,107]);for(const m of rated(t.k,d,r.pts))seg(m.txt,RGB[rate(m,d)],true);const sc=scoreOf(t.k,d,r.pts);seg(`${sc}/100`,RGB[scCls(sc)],true);ty+=4.6});
+   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(86,97,107);doc.text('Tempo = seconds down / pause / up.'+(R.some(r=>r.fix)?' * double-checked against neighbouring frames.':''),tx,ty);ty+=4.5;
+   for(const f of fatigue(t.k,d)){const ls=doc.splitTextToSize('Breaks down across the set: '+f.txt,PW-mg-tx);doc.setFontSize(9);doc.setTextColor(...RGB.bord);for(const l of ls){doc.text(l,tx,ty);ty+=4}}}
   y=Math.max(y+ih,ty)+6}
  if(y>PH-40){doc.addPage();y=mg}line('How it was measured',12,true);line(`iPad video analyzed on the device (${trackMode==='auto'?'MediaPipe Pose':'joints placed by hand'}). 2D angles from the camera view; cm estimated from height. Screening estimates for tracking change, not goniometer measurements.`,9.5,false,[86,97,107]);
  return new Uint8Array(doc.output('arraybuffer'))}
@@ -432,7 +571,7 @@ const app=$('#app');
 app.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.b){setPath(cur,el.dataset.b,el.value);if(el.dataset.b==='patient'||el.dataset.b==='date'||el.dataset.b==='visit')header();if(el.dataset.b.startsWith('psfs'))$('#psfsScore').innerHTML=psfsTxt(cur);save();return}
  if(el.dataset.x==='hold'){const card=el.closest('.card');cur.tests[card.dataset.k].extra.hold=el.value;refreshCard(card,card.dataset.k);save();return}
- if(el.type==='range'){const card=el.closest('.card'),k=card.dataset.k,L=live[k],f=L.F[+el.value];L.i=+el.value;seek(L.v,f.t).then(()=>{const cv=grab(L.v,L.W,L.H);const d=cur.tests[k];d.img=cv.toDataURL('image/jpeg',.82);if(f.lm){d.pts=toPts(k,f.lm,L.W,L.H);d.auto=true}refreshCard(card,k,cv);save()})}});
+ if(el.type==='range'){const card=el.closest('.card'),k=card.dataset.k,L=live[k],f=L.F[+el.value];L.i=+el.value;seek(L.v,f.t).then(()=>{const cv=grab(L.v,L.W,L.H);const d=cur.tests[k];d.img=cv.toDataURL('image/jpeg',.82);if(f.lm){d.pts=toPts(k,f.lm,L.W,L.H,d.side);d.auto=true}const ri=d.reps?.findIndex(r=>r.f===L.i)??-1;d.sel=ri>=0?ri:null;if(ri>=0)d.pts=d.reps[ri].pts;refreshCard(card,k,cv);save()})}});
 app.addEventListener('change',async e=>{const el=e.target;
  if(el.dataset.b&&el.tagName==='SELECT'){setPath(cur,el.dataset.b,el.value);header();save()}
  if(el.dataset.reg){const k=el.dataset.reg;cur.regions=el.checked?[...new Set([...cur.regions,k])]:cur.regions.filter(x=>x!==k);save()}
@@ -444,7 +583,10 @@ app.addEventListener('change',async e=>{const el=e.target;
  if(el.dataset.a==='file'&&el.files[0]){if(!cur.patient){toast('Enter the patient on the Intake tab first');return}const card=el.closest('.card');let pr=card.querySelector('.prog');if(!pr){pr=document.createElement('p');pr.className='prog note';card.append(pr)}pr.textContent='Reading video…';await analyze(card.dataset.k,el.files[0],card)}
  if(el.id==='c-p'){cmp={p:el.value};renderProgress()}if(el.id==='c-a'){cmp.a=el.value;renderProgress()}if(el.id==='c-b'){cmp.b=el.value;renderProgress()}
  if(el.id==='imp'&&el.files[0]){try{const raw=JSON.parse(await el.files[0].text());const arr=Array.isArray(raw)?raw:raw.sessions;let n=0;for(const s of arr||[])if(s&&s.id&&s.tests&&s.profile){await dbPut(s);n++}sessions=await dbAll();renderPatients();$('#expmsg').textContent=`Restored ${n} sessions.`}catch(err){$('#expmsg').textContent='That file is not a movement-screen backup.'}}});
-app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.card'),k=card?.dataset.k;
+app.addEventListener('click',async e=>{if(e.target.matches('canvas.tl')&&tab==='screen'){const card=e.target.closest('.card'),k=card.dataset.k,d=cur.tests[k];const t=tlTime(e.target,e);if(t!=null&&d.reps?.length)selRep(card,k,repAt(d,t));return}
+ const b=e.target.closest('button');if(!b)return;const card=b.closest('.card'),k=card?.dataset.k;
+ if(b.dataset.rep){selRep(card,k,+b.dataset.rep);return}
+ if(b.dataset.a==='play'){openPlayer(k);return}
  if(b.dataset.go){tab=b.dataset.go;render();window.scrollTo(0,0);return}
  if(b.id==='newS'){cur=newSession();live={};render();return}
  if(b.id==='reS'){if(!cur.patient){toast('Enter the patient first');return}const p=cur;cur=newSession(p.patient);cur.visit='Re-exam';cur.profile={...p.profile};cur.regions=[...p.regions];cur.psfs=p.psfs.map(r=>({a:r.a,s:''}));cur.str=p.str.map(r=>({n:r.n,l:'',r:''}));live={};save();render();toast('Re-exam started');return}
@@ -454,27 +596,33 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
  if(b.id==='pdf'){savePDF();return}
  if(b.dataset.var){const d=cur.tests[k];d.variant=d.variant||{};d.variant[b.dataset.var]=!d.variant[b.dataset.var];refreshCard(card,k);save();return}
  if(b.dataset.a==='edit'){const cv=card.querySelector('canvas');cv.classList.toggle('edit');b.textContent=cv.classList.contains('edit')?'Done editing':'Edit points';return}
- if(b.dataset.a==='swap'){const p=cur.tests[k].pts,o={};for(const key in p)o[key==='nose'?key:key[0]==='l'?'r'+key.slice(1):'l'+key.slice(1)]=p[key];cur.tests[k].pts=o;save();refreshCard(card,k);return}
+ if(b.dataset.a==='swap'){const sw=p=>{if(!p)return p;const o={};for(const key in p)o[key==='nose'?key:key[0]==='l'?'r'+key.slice(1):'l'+key.slice(1)]=p[key];return o};const d=cur.tests[k];d.pts=sw(d.pts);(d.reps||[]).forEach(r=>r.pts=sw(r.pts));(d.frames||[]).forEach(f=>f.p=sw(f.p));if(d.reps&&d.sel!=null)d.pts=d.reps[d.sel].pts;save();refreshCard(card,k);return}
  if(b.dataset.a==='keep'){cur.tests[k].keep=true;save();renderScreen();return}
- if(b.dataset.a==='del'){if(b.dataset.c){delete cur.tests[k];delete live[k];save();renderScreen()}else{b.dataset.c=1;b.textContent='Tap again to remove'}return}
+ if(b.dataset.a==='del'){if(b.dataset.c){delete cur.tests[k];delete live[k];vidDel(cur.id+':'+k);save();renderScreen()}else{b.dataset.c=1;b.textContent='Tap again to remove'}return}
  if(b.dataset.open){cur=sessions.find(s=>s.id===b.dataset.open);live={};tab='intake';render();return}
  if(b.dataset.del){if(b.dataset.c){await dbDel(b.dataset.del);sessions=await dbAll();if(cur.id===b.dataset.del)cur=newSession();renderPatients()}else{b.dataset.c=1;b.textContent='Tap again to delete'}return}
+ if(b.dataset.delvid){if(b.dataset.c){const id=b.dataset.delvid;for(const key of await vidKeys())if(String(key).startsWith(id+':'))await vidDel(key);const s=sessions.find(x=>x.id===id);if(s){for(const d of Object.values(s.tests))delete d.vid;await dbPut(s);sessions=await dbAll()}renderPatients();toast('Videos deleted; results kept')}else{b.dataset.c=1;b.textContent='Tap again to delete videos'}return}
  if(b.id==='exp'){try{const data=new TextEncoder().encode(JSON.stringify({app:'achiromovement-movement-screen',format:1,exported:today(),sessions:await dbAll()}));await offerFile(`movement-screen-backup-${today()}.json`,data,'application/json');$('#expmsg').textContent='Backup file offered. Keep it somewhere private.'}catch(err){$('#expmsg').textContent='Could not save the file: '+err.message}}});
 
 /* ================= sample patient (made-up, shows a before/after) ================= */
-function figure(k,pts,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a5760');g.addColorStop(1,'#2b343a');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#20282d';x.fillRect(0,H*.94,W,H*.06);
- x.lineCap='round';x.strokeStyle='#c9b8a6';x.lineWidth=W/18;for(const b of(TT[k].fr?BF:BS)){if(/ear/i.test(b[0]))continue;const a=pts[b[0]],z=pts[b[1]];x.beginPath();x.moveTo(a.x,a.y);x.lineTo(z.x,z.y);x.stroke()}
- const hd=TT[k].fr?mid(pts.lEar,pts.rEar):pts.ear;x.fillStyle='#c9b8a6';x.beginPath();x.arc(hd.x,hd.y,W/15,0,7);x.fill();x.fillStyle='rgba(255,255,255,.65)';x.font=`${r0(W/22)}px Inter,sans-serif`;x.fillText('Sample figure',W*.04,W*.08);return c.toDataURL('image/jpeg',.8)}
-function sample(){const W=360,H=480;const P=(k,mod,extra={})=>{const p=tplPts(k,W,H);mod(p);return{img:figure(k,p,W,H),w:W,h:H,pts:p,auto:true,variant:{},extra,warn:[],track:100,n:40,fill:82,scale:66*2.54*.89/(H*.82)}};
+function figure(k,pts,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;drawFigure(c.getContext('2d'),k,pts,W,H,'Sample figure');return c.toDataURL('image/jpeg',.8)}
+// made-up movement: 3 reps, 3 s each, 8 frames a second; fac scales each rep's depth (fac > 1 = worse form on that rep)
+function synth(k,stand,bot,fac){const fps=8,rl=3,n=fac.length*rl*fps,ease=u=>.5-.5*Math.cos(Math.PI*u),frames=[];
+ for(let i=0;i<n;i++){const t=(i+.5)/fps,r=Math.min(fac.length-1,Math.floor(t/rl)),u=t-r*rl;const a=(u<.4?0:u<1.6?ease((u-.4)/1.2):u<1.9?1:u<2.8?1-ease((u-1.9)/.9):0)*fac[r];const o={};for(const key in stand)o[key]={x:r1(stand[key].x+(bot[key].x-stand[key].x)*a),y:r1(stand[key].y+(bot[key].y-stand[key].y)*a)};frames.push({t:r2(t),p:o})}
+ return{frames,dur:n/fps}}
+function sample(){const W=360,H=480;const P=(k,mod,extra={},fac)=>{const p=tplPts(k,W,H);mod(p);const d={img:figure(k,p,W,H),w:W,h:H,pts:p,auto:true,variant:{},extra,warn:[],track:100,n:40,fill:82,scale:66*2.54*.89/(H*.82)};
+  if(REPT(k)){const sy=synth(k,tplPts(k,W,H),p,fac||[1,1,1]);d.frames=sy.frames;d.dur=sy.dur;d.n=sy.frames.length;const R=findReps(k,d);R.forEach(r=>{r.pts=clone(d.frames[r.f].p);r.img=figure(k,r.pts,W,H)});if(R.length){d.reps=R;d.sel=worstRep(k,d);d.pts=clone(R[d.sel].pts);d.img=R[d.sel].img}}
+  return d};
  const base=(date,visit)=>{const s=newSession('DEMO (sample)');s.date=date;s.visit=visit;s.profile={height:'66',goal:'Run a half marathon pain-free',activity:'Running',days:'4',equipment:'Bands, kettlebell',injuries:'Left knee pain when running downhill, 3 months'};s.regions=['LEFS'];s.setup={ok:true,items:{},shoes:'off'};return s};
  const a=base('2026-11-06','Initial exam');a.nprs={cur:'6',best:'3',worst:'7'};a.q={LEFS:[2,2,1,2,2,3,2,1,1,2,2,3,3,2,2,2,1,2,2,3]};a.psfs[0]={a:'Run 3 miles',s:'3'};a.psfs[1]={a:'Stairs',s:'5'};a.str=[{n:'Hip abduction',l:'14',r:'19'},{n:'Grip',l:'31',r:'33'}];
- a.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.53;p.rKn.x=W*.45;p.lKn.y=p.rKn.y=H*.73}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.6;p.lKn.x=W*.52;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8;p.lSh.x+=8;p.rSh.x+=8}),sls_r:P('sls_r',p=>{p.rHip.y=H*.57;p.lHip.y=H*.585;p.rKn.x=W*.445;p.rKn.y=H*.74;p.lKn.y=H*.68;p.lAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.62,y:H*.03}}),bal_l:P('bal_l',p=>{p.rKn.y=H*.66;p.rAn.y=H*.78},{hold:14,sway:5.8,eyes:'open'}),bal_r:P('bal_r',p=>{p.lKn.y=H*.66;p.lAn.y=H*.78},{hold:30,sway:2.6,eyes:'open'})};
+ a.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.53;p.rKn.x=W*.45;p.lKn.y=p.rKn.y=H*.73},{},[.85,1,1.12]),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.6;p.lKn.x=W*.52;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8;p.lSh.x+=8;p.rSh.x+=8},{},[.75,1,1.2]),sls_r:P('sls_r',p=>{p.rHip.y=H*.57;p.lHip.y=H*.585;p.rKn.x=W*.445;p.rKn.y=H*.74;p.lKn.y=H*.68;p.lAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.62,y:H*.03}}),bal_l:P('bal_l',p=>{p.rKn.y=H*.66;p.rAn.y=H*.78},{hold:14,sway:5.8,eyes:'open'}),bal_r:P('bal_r',p=>{p.lKn.y=H*.66;p.lAn.y=H*.78},{hold:30,sway:2.6,eyes:'open'})};
  const b=base('2026-12-04','Re-exam');b.nprs={cur:'2',best:'0',worst:'3'};b.q={LEFS:[3,3,3,3,3,4,3,3,2,3,3,4,4,3,3,3,3,3,3,4]};b.psfs[0]={a:'Run 3 miles',s:'7'};b.psfs[1]={a:'Stairs',s:'9'};b.str=[{n:'Hip abduction',l:'18',r:'19.5'},{n:'Grip',l:'32',r:'33'}];
  b.tests={sq_f:P('sq_f',p=>{p.lHip.y=p.rHip.y=H*.6;p.lKn.x=W*.565;p.rKn.x=W*.435;p.lKn.y=p.rKn.y=H*.74}),sls_l:P('sls_l',p=>{p.lHip.y=H*.57;p.rHip.y=H*.585;p.lKn.x=W*.552;p.lKn.y=H*.74;p.rKn.y=H*.68;p.rAn.y=H*.8}),sls_r:P('sls_r',p=>{p.rHip.y=H*.57;p.lHip.y=H*.582;p.rKn.x=W*.445;p.rKn.y=H*.74;p.lKn.y=H*.68;p.lAn.y=H*.8}),oh:P('oh',p=>{p.wr={x:W*.54,y:H*.02}}),bal_l:P('bal_l',p=>{p.rKn.y=H*.66;p.rAn.y=H*.78},{hold:30,sway:3.1,eyes:'open'}),bal_r:P('bal_r',p=>{p.lKn.y=H*.66;p.lAn.y=H*.78},{hold:30,sway:2.4,eyes:'open'})};
  return[a,b]}
 
 async function start(){idb=await openDB();sessions=await dbAll();
- if(!sessions.length){let seeded=null;try{seeded=localStorage.getItem('ams-seeded')}catch(e){}if(!seeded){for(const s of sample())await dbPut(s);try{localStorage.setItem('ams-seeded','1')}catch(e){}sessions=await dbAll()}}
+ let seeded=null;try{seeded=localStorage.getItem('ams-seeded')}catch(e){}
+ if(seeded!=='2'){const demo=sessions.filter(s=>s.patient==='DEMO (sample)');if((!seeded&&!sessions.length)||demo.length){for(const s of demo)await dbDel(s.id);for(const s of sample())await dbPut(s)}try{localStorage.setItem('ams-seeded','2')}catch(e){}sessions=await dbAll()}
  cur=newSession();render();initTracker().then(()=>{if(tab==='screen')renderScreen()})}
 start();
 }

@@ -184,10 +184,21 @@ Normal values are commonly used references (AAOS and AMA Guides; spine by dual i
 ## Build phases
 | Phase | What | Result |
 |---|---|---|
-| 1 | Intake + questionnaires + movement screen (key frame, 4-level ratings, colors, tracking %) + report | Usable for exams |
-| 2 | Per-rep detection, tempo, fatigue, rep scores, timeline stamps, ghost overlay on video | The "wow" visual |
+| 1 ✅ built | Intake + questionnaires + movement screen (key frame, 4-level ratings, colors, tracking %) + report | Usable for exams |
+| 2 ✅ built | Per-rep detection, tempo, fatigue, rep scores, timeline stamps, ghost overlay on video | The "wow" visual |
 | 3 | Progress engine: last vs. best, improving/stalled/worse, meaningful-change flags, personal bests | Retention |
 | 4 | Export: patient copy (image/PDF), annotated video, backup | Take-home proof |
+
+### Phase 2: how it works (as built)
+- **Reps:** the app follows one number per frame (hip height for front-view tests, knee bend for the side squat, arm angle for overhead reach). Each dip is a rep. Analyzed at 8 frames a second (up to 15 s of video).
+- **Tempo:** seconds down, pause, and up, from movement speed. Accurate to about ⅛ s. "Lowering is fast" note when the median descent is under 1 s.
+- **Rep score:** same 100/50/0 scoring per check. The test score is the average of the reps. The picture and checks show the **worst rep** by default; tap any rep chip or timeline stamp to see that one.
+- **Breaks down across the set:** flagged (amber, and listed in Findings) when a check gets worse from rep 1 to the last rep by more than the gap between its target and its error limit and isn't on target, or when the last rep takes 40% longer.
+- **Double-check:** each rep's bottom frame is compared with the 2–4 frames around it. A reading far from its neighbours (or impossible, such as more than 35° of knee valgus while the neighbours agree on less) is treated as a tracking glitch, and the neighbouring frame is used. The card, report and PDF say what was corrected.
+- **Ghost:** white dashes show where the knee should be (on the hip-to-ankle line), a level pelvis, a vertical trunk, arms fully overhead, and the plumb line in side views.
+- **Player:** "Play with overlay" plays the video with the coloured skeleton, ghost and joint trail, at 1×, ½× or ¼× speed, with the timeline underneath (tap to jump).
+- **Videos** are stored on the iPad (IndexedDB) so you can replay them at the re-exam. They are not in the JSON backup. Patients tab shows space used and has "Delete videos" per session, which keeps all results and pictures.
+- **Tested:** with a generated video and stand-in tracker of known positions: 4/4 reps found, the planted glitch caught, breakdown flagged, tempo within ⅛ s. **Not yet tested:** real patients on the iPad (MediaPipe accuracy, Safari video storage).
 
 ## Decisions needed
 1. ~~Tests~~: **Decided:** all 10 (lunge, step-down, and balance added).
